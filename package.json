@@ -9,7 +9,9 @@
     "test": "bun test",
     "test:coverage": "bun test --coverage",
     "typecheck": "bun --bun x tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "audit:security": "bun run scripts/security-audit.ts",
+    "audit:a11y": "bun run scripts/a11y-audit.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
