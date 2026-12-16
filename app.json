@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Panorama",
+    "slug": "panorama",
+    "scheme": "panorama",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.ipss.panorama",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Usamos tu ubicación para mostrar el lugar del evento y su pronóstico del clima.",
+        "NSCameraUsageDescription": "Usamos la cámara para capturar la portada de tus eventos.",
+        "NSPhotoLibraryUsageDescription": "Usamos tu fototeca para seleccionar una imagen de portada para tus eventos.",
+        "NSCalendarsUsageDescription": "Usamos tu calendario de iOS para exportar e importar eventos sin duplicados.",
+        "NSCalendarsFullAccessUsageDescription": "Usamos tu calendario de iOS para exportar e importar eventos sin duplicados."
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Usamos la cámara para capturar la portada de tus eventos.",
+          "photosPermission": "Usamos tu fototeca para seleccionar una imagen de portada para tus eventos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Usamos tu ubicación para mostrar el lugar del evento y su pronóstico del clima."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Usamos tu calendario de iOS para exportar e importar eventos sin duplicados."
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-status-bar"
+    ]
+  }
+}
