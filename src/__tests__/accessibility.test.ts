@@ -6,9 +6,14 @@ import {
   relativeLuminance,
   resolveAnimationDuration,
 } from '../domain/contrast';
+import {
+  CATEGORY_META,
+  getCategoryStyle,
+} from '../theme/categories';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../theme/spacing';
 import { DARK_COLORS, getThemeColors, LIGHT_COLORS, type ThemeColors } from '../theme/tokens';
 import { TYPOGRAPHY } from '../theme/typography';
+import type { EventCategory } from '../types/event';
 
 function assertThemeContrast(colors: ThemeColors, label: string): void {
   const normalTextPairs: [string, string, string][] = [
@@ -85,5 +90,37 @@ describe('Accesibilidad WCAG 2.1 AA y Apple HIG (A11Y-01, A11Y-02, A11Y-03, A11Y
   it('A11Y-06: desactiva duración de animaciones cuando Reduce Motion está activo (R22)', () => {
     expect(resolveAnimationDuration(300, true)).toBe(0);
     expect(resolveAnimationDuration(300, false)).toBe(300);
+  });
+
+  it('A11Y-01b / A11Y-02b: categorías tienen etiqueta, ícono y contraste WCAG AA en Light y Dark Mode', () => {
+    const categories: EventCategory[] = [
+      'tech',
+      'music',
+      'sports',
+      'community',
+      'study',
+      'other',
+    ];
+
+    for (const category of categories) {
+      const meta = CATEGORY_META[category];
+      expect(meta.label.trim().length).toBeGreaterThan(2);
+      expect(meta.icon.trim().length).toBeGreaterThan(2);
+
+      for (const scheme of ['light', 'dark'] as const) {
+        const style = getCategoryStyle(category, scheme);
+        const chipRatio = contrastRatio(style.chipText, style.chipBg);
+        expect(
+          meetsWcagAA(style.chipText, style.chipBg, 'normal'),
+          `Chip ${category} (${scheme}) tuvo ratio ${chipRatio.toFixed(2)}:1 (< 4.5:1)`
+        ).toBe(true);
+
+        const bannerRatio = contrastRatio(style.bannerText, style.bannerBg);
+        expect(
+          meetsWcagAA(style.bannerText, style.bannerBg, 'normal'),
+          `Banner ${category} (${scheme}) tuvo ratio ${bannerRatio.toFixed(2)}:1 (< 4.5:1)`
+        ).toBe(true);
+      }
+    }
   });
 });
