@@ -61,6 +61,8 @@ begin
 end;
 $$;
 
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
@@ -114,56 +116,62 @@ create trigger on_event_attendances_updated
   before update on public.event_attendances
   for each row execute function public.handle_updated_at();
 
--- 5. Row Level Security (RLS)
+-- 5. Permisos explícitos para Data API (rol authenticated)
+grant usage on schema public to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.events to authenticated;
+grant select, insert, update, delete on public.event_attendances to authenticated;
+
+-- 6. Row Level Security (RLS)
 alter table public.profiles enable row level security;
 alter table public.events enable row level security;
 alter table public.event_attendances enable row level security;
 
--- Políticas para profiles
-create policy "profiles_select_authenticated"
+-- Políticas para profiles (acceso estricto al propio perfil)
+create policy "profiles_select_own"
   on public.profiles
   for select
   to authenticated
-  using (true);
+  using ((select auth.uid()) = id);
 
 create policy "profiles_insert_own"
   on public.profiles
   for insert
   to authenticated
-  with check (auth.uid() = id);
+  with check ((select auth.uid()) = id);
 
 create policy "profiles_update_own"
   on public.profiles
   for update
   to authenticated
-  using (auth.uid() = id)
-  with check (auth.uid() = id);
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id);
 
 -- Políticas para events (R2 y R3)
 create policy "events_select_public_or_owner"
   on public.events
   for select
   to authenticated
-  using (is_public = true or organizer_id = auth.uid());
+  using (is_public = true or organizer_id = (select auth.uid()));
 
 create policy "events_insert_owner"
   on public.events
   for insert
   to authenticated
-  with check (organizer_id = auth.uid());
+  with check (organizer_id = (select auth.uid()));
 
 create policy "events_update_owner"
   on public.events
   for update
   to authenticated
-  using (organizer_id = auth.uid())
-  with check (organizer_id = auth.uid());
+  using (organizer_id = (select auth.uid()))
+  with check (organizer_id = (select auth.uid()));
 
 create policy "events_delete_owner"
   on public.events
   for delete
   to authenticated
-  using (organizer_id = auth.uid());
+  using (organizer_id = (select auth.uid()));
 
 -- Políticas para event_attendances (R9)
 create policy "attendances_select_visible_events"
@@ -175,7 +183,7 @@ create policy "attendances_select_visible_events"
       select 1
       from public.events e
       where e.id = event_attendances.event_id
-        and (e.is_public = true or e.organizer_id = auth.uid())
+        and (e.is_public = true or e.organizer_id = (select auth.uid()))
     )
   );
 
@@ -184,12 +192,12 @@ create policy "attendances_insert_own"
   for insert
   to authenticated
   with check (
-    user_id = auth.uid()
+    user_id = (select auth.uid())
     and exists (
       select 1
       from public.events e
       where e.id = event_attendances.event_id
-        and (e.is_public = true or e.organizer_id = auth.uid())
+        and (e.is_public = true or e.organizer_id = (select auth.uid()))
     )
   );
 
@@ -197,16 +205,16 @@ create policy "attendances_update_own"
   on public.event_attendances
   for update
   to authenticated
-  using (user_id = auth.uid())
-  with check (user_id = auth.uid());
+  using (user_id = (select auth.uid()))
+  with check (user_id = (select auth.uid()));
 
 create policy "attendances_delete_own"
   on public.event_attendances
   for delete
   to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
--- 6. Bucket Storage event-covers y políticas (R3, R20)
+-- 7. Bucket Storage event-covers y políticas (R3, R20)
 insert into storage.buckets (id, name, public)
 values ('event-covers', 'event-covers', true)
 on conflict (id) do nothing;
@@ -223,7 +231,7 @@ create policy "event_covers_owner_insert"
   to authenticated
   with check (
     bucket_id = 'event-covers'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
 create policy "event_covers_owner_update"
@@ -232,11 +240,11 @@ create policy "event_covers_owner_update"
   to authenticated
   using (
     bucket_id = 'event-covers'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   )
   with check (
     bucket_id = 'event-covers'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
 create policy "event_covers_owner_delete"
@@ -245,5 +253,5 @@ create policy "event_covers_owner_delete"
   to authenticated
   using (
     bucket_id = 'event-covers'
-    and auth.uid()::text = (storage.foldername(name))[1]
+    and (select auth.uid())::text = (storage.foldername(name))[1]
   );
