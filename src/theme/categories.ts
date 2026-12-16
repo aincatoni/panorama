@@ -1,5 +1,13 @@
 import type { EventCategory } from '../types/event';
 
+export type CategoryIconName =
+  | 'hardware-chip-outline'
+  | 'musical-notes-outline'
+  | 'fitness-outline'
+  | 'people-outline'
+  | 'book-outline'
+  | 'sparkles-outline';
+
 export interface CategorySchemeColors {
   chipBg: string;
   chipText: string;
@@ -9,7 +17,7 @@ export interface CategorySchemeColors {
 
 export interface CategoryMeta {
   label: string;
-  icon: string;
+  icon: CategoryIconName;
   light: CategorySchemeColors;
   dark: CategorySchemeColors;
 }
