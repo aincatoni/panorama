@@ -7,6 +7,7 @@ create extension if not exists "pgcrypto";
 create or replace function public.handle_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = timezone('utc', now());
@@ -27,6 +28,7 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default timezone('utc', now())
 );
 
+drop trigger if exists on_profiles_updated on public.profiles;
 create trigger on_profiles_updated
   before update on public.profiles
   for each row execute function public.handle_updated_at();
@@ -95,6 +97,7 @@ create index if not exists idx_events_category on public.events (category);
 create index if not exists idx_events_organizer_id on public.events (organizer_id);
 create index if not exists idx_events_public_status_starts on public.events (is_public, status, starts_at);
 
+drop trigger if exists on_events_updated on public.events;
 create trigger on_events_updated
   before update on public.events
   for each row execute function public.handle_updated_at();
@@ -112,6 +115,7 @@ create table if not exists public.event_attendances (
 create index if not exists idx_event_attendances_event_id on public.event_attendances (event_id);
 create index if not exists idx_event_attendances_user_id on public.event_attendances (user_id);
 
+drop trigger if exists on_event_attendances_updated on public.event_attendances;
 create trigger on_event_attendances_updated
   before update on public.event_attendances
   for each row execute function public.handle_updated_at();
@@ -128,18 +132,21 @@ alter table public.events enable row level security;
 alter table public.event_attendances enable row level security;
 
 -- Políticas para profiles (acceso estricto al propio perfil)
+drop policy if exists "profiles_select_own" on public.profiles;
 create policy "profiles_select_own"
   on public.profiles
   for select
   to authenticated
   using ((select auth.uid()) = id);
 
+drop policy if exists "profiles_insert_own" on public.profiles;
 create policy "profiles_insert_own"
   on public.profiles
   for insert
   to authenticated
   with check ((select auth.uid()) = id);
 
+drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own"
   on public.profiles
   for update
@@ -148,18 +155,21 @@ create policy "profiles_update_own"
   with check ((select auth.uid()) = id);
 
 -- Políticas para events (R2 y R3)
+drop policy if exists "events_select_public_or_owner" on public.events;
 create policy "events_select_public_or_owner"
   on public.events
   for select
   to authenticated
   using (is_public = true or organizer_id = (select auth.uid()));
 
+drop policy if exists "events_insert_owner" on public.events;
 create policy "events_insert_owner"
   on public.events
   for insert
   to authenticated
   with check (organizer_id = (select auth.uid()));
 
+drop policy if exists "events_update_owner" on public.events;
 create policy "events_update_owner"
   on public.events
   for update
@@ -167,6 +177,7 @@ create policy "events_update_owner"
   using (organizer_id = (select auth.uid()))
   with check (organizer_id = (select auth.uid()));
 
+drop policy if exists "events_delete_owner" on public.events;
 create policy "events_delete_owner"
   on public.events
   for delete
@@ -174,6 +185,7 @@ create policy "events_delete_owner"
   using (organizer_id = (select auth.uid()));
 
 -- Políticas para event_attendances (R9)
+drop policy if exists "attendances_select_visible_events" on public.event_attendances;
 create policy "attendances_select_visible_events"
   on public.event_attendances
   for select
@@ -187,6 +199,7 @@ create policy "attendances_select_visible_events"
     )
   );
 
+drop policy if exists "attendances_insert_own" on public.event_attendances;
 create policy "attendances_insert_own"
   on public.event_attendances
   for insert
@@ -201,6 +214,7 @@ create policy "attendances_insert_own"
     )
   );
 
+drop policy if exists "attendances_update_own" on public.event_attendances;
 create policy "attendances_update_own"
   on public.event_attendances
   for update
@@ -208,6 +222,7 @@ create policy "attendances_update_own"
   using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()));
 
+drop policy if exists "attendances_delete_own" on public.event_attendances;
 create policy "attendances_delete_own"
   on public.event_attendances
   for delete
@@ -219,12 +234,14 @@ insert into storage.buckets (id, name, public)
 values ('event-covers', 'event-covers', true)
 on conflict (id) do nothing;
 
+drop policy if exists "event_covers_public_read" on storage.objects;
 create policy "event_covers_public_read"
   on storage.objects
   for select
   to public
   using (bucket_id = 'event-covers');
 
+drop policy if exists "event_covers_owner_insert" on storage.objects;
 create policy "event_covers_owner_insert"
   on storage.objects
   for insert
@@ -234,6 +251,7 @@ create policy "event_covers_owner_insert"
     and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
+drop policy if exists "event_covers_owner_update" on storage.objects;
 create policy "event_covers_owner_update"
   on storage.objects
   for update
@@ -247,6 +265,7 @@ create policy "event_covers_owner_update"
     and (select auth.uid())::text = (storage.foldername(name))[1]
   );
 
+drop policy if exists "event_covers_owner_delete" on storage.objects;
 create policy "event_covers_owner_delete"
   on storage.objects
   for delete
