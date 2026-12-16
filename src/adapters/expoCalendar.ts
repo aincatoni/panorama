@@ -1,0 +1,130 @@
+import * as Calendar from 'expo-calendar';
+import { AppError } from '../domain/errors';
+import type {
+  CalendarPort,
+  ExternalCalendarEvent,
+  ExternalCalendarEventInput,
+} from '../ports/calendar';
+import type { PermissionStatusResult } from '../types/permissions';
+
+function mapPermission(res: Calendar.PermissionResponse): PermissionStatusResult {
+  return {
+    granted: res.granted,
+    canAskAgain: res.canAskAgain,
+  };
+}
+
+function toIsoString(value: string | Date): string {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : value;
+}
+
+async function getWritableCalendar(): Promise<Calendar.ExpoCalendar> {
+  try {
+    const defaultCal = Calendar.getDefaultCalendarSync();
+    if (defaultCal?.allowsModifications) {
+      return defaultCal;
+    }
+  } catch {
+    // Fallback to querying calendars list below
+  }
+
+  const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+  const writable = calendars.find((cal) => cal.allowsModifications);
+  if (!writable) {
+    throw new AppError('CALENDAR_UNAVAILABLE');
+  }
+  return writable;
+}
+
+export const expoCalendarAdapter: CalendarPort = {
+  provider: 'ios_eventkit',
+
+  async getPermission() {
+    const res = await Calendar.getCalendarPermissions(false);
+    return mapPermission(res);
+  },
+
+  async requestPermission() {
+    const res = await Calendar.requestCalendarPermissions(false);
+    return mapPermission(res);
+  },
+
+  async createEvent(input: ExternalCalendarEventInput) {
+    const calendar = await getWritableCalendar();
+    const created = await calendar.createEvent({
+      title: input.title,
+      notes: input.notes ?? '',
+      location: input.location ?? undefined,
+      startDate: new Date(input.startsAt),
+      endDate: new Date(input.endsAt),
+      alarms:
+        input.reminderMinutes && input.reminderMinutes > 0
+          ? [{ relativeOffset: -input.reminderMinutes }]
+          : [],
+    });
+
+    return {
+      externalEventId: created.id,
+      calendarId: calendar.id,
+    };
+  },
+
+  async updateEvent(externalEventId: string, input: ExternalCalendarEventInput) {
+    const existing = await Calendar.ExpoCalendarEvent.get(externalEventId);
+    await existing.update({
+      title: input.title,
+      notes: input.notes ?? '',
+      location: input.location ?? undefined,
+      startDate: new Date(input.startsAt),
+      endDate: new Date(input.endsAt),
+      alarms:
+        input.reminderMinutes && input.reminderMinutes > 0
+          ? [{ relativeOffset: -input.reminderMinutes }]
+          : [],
+    });
+
+    return {
+      externalEventId: existing.id,
+      calendarId: existing.calendarId,
+    };
+  },
+
+  async eventExists(externalEventId: string) {
+    try {
+      const existing = await Calendar.ExpoCalendarEvent.get(externalEventId);
+      return Boolean(existing?.id);
+    } catch {
+      return false;
+    }
+  },
+
+  async listUpcomingEvents(
+    fromIso: string,
+    toIso: string
+  ): Promise<ExternalCalendarEvent[]> {
+    const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
+    if (calendars.length === 0) {
+      return [];
+    }
+
+    const events = await Calendar.listEvents(
+      calendars,
+      new Date(fromIso),
+      new Date(toIso)
+    );
+
+    return events.map((ev) => ({
+      externalEventId: ev.id,
+      calendarId: ev.calendarId,
+      title: ev.title,
+      notes: ev.notes ?? '',
+      location: ev.location ?? null,
+      startsAt: toIsoString(ev.startDate),
+      endsAt: toIsoString(ev.endDate),
+    }));
+  },
+};
