@@ -22,6 +22,15 @@ export function validatePassword(password: string): string {
   return password;
 }
 
+export function validatePasswordConfirmation(
+  password: string,
+  confirmPassword: string
+): void {
+  if (password !== confirmPassword) {
+    throw new AppError('API_VALIDATION', 'Las contraseñas no coinciden');
+  }
+}
+
 export function validateDisplayName(displayName: string): string {
   const trimmed = displayName.trim();
   if (trimmed.length < 2 || trimmed.length > 50) {

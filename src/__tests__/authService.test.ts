@@ -33,8 +33,35 @@ describe('AuthService (R1, R4, SEC-02)', () => {
       displayName: 'Pía Alarcón',
     });
 
+    expect(result.status).toBe('authenticated');
+    if (result.status !== 'authenticated') {
+      throw new Error('Expected authenticated result');
+    }
     expect(result.profile.displayName).toBe('Pía Alarcón');
     expect(secureStore.store.size).toBe(1);
+    expect(keyValueStore.store.size).toBe(0);
+  });
+
+  it('retorna confirmation_required sin guardar sesión cuando Supabase exige confirmar correo', async () => {
+    authPort.requireEmailConfirmation = true;
+    const service = createAuthService({
+      authPort,
+      secureStore,
+      keyValueStore,
+      logger,
+    });
+
+    const result = await service.signUp({
+      email: 'confirm@ipss.cl',
+      password: 'password123',
+      displayName: 'ain',
+    });
+
+    expect(result).toEqual({
+      status: 'confirmation_required',
+      email: 'confirm@ipss.cl',
+    });
+    expect(secureStore.store.size).toBe(0);
     expect(keyValueStore.store.size).toBe(0);
   });
 
@@ -64,6 +91,9 @@ describe('AuthService (R1, R4, SEC-02)', () => {
       password: 'password123',
       displayName: 'Ain Cortés',
     });
+    if (signedUp.status !== 'authenticated') {
+      throw new Error('Expected authenticated result');
+    }
 
     const restored = await service.restoreSession();
     expect(restored?.session.userId).toBe(signedUp.session.userId);
@@ -93,11 +123,15 @@ describe('AuthService (R1, R4, SEC-02)', () => {
       logger,
     });
 
-    const { session } = await service.signUp({
+    const signedUp = await service.signUp({
       email: 'ain@ipss.cl',
       password: 'password123',
       displayName: 'Ain Cortés',
     });
+    if (signedUp.status !== 'authenticated') {
+      throw new Error('Expected authenticated result');
+    }
+    const { session } = signedUp;
 
     await keyValueStore.setItem(`calendar_links_v1:${session.userId}`, '[]');
     await keyValueStore.setItem('calendar_links_v1:other-user', '[]');
@@ -117,11 +151,15 @@ describe('AuthService (R1, R4, SEC-02)', () => {
       logger,
     });
 
-    const { session } = await service.signUp({
+    const signedUp = await service.signUp({
       email: 'pia@ipss.cl',
       password: 'password123',
       displayName: 'Pía',
     });
+    if (signedUp.status !== 'authenticated') {
+      throw new Error('Expected authenticated result');
+    }
+    const { session } = signedUp;
 
     await expect(
       service.updateProfile(session.userId, { displayName: 'A' })

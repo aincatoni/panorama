@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { AppError } from '../domain/errors';
-import type { AuthPort, AuthResult } from '../ports/auth';
+import type { AuthPort, AuthResult, SignUpResult } from '../ports/auth';
 import type {
   AuthSession,
   SignInInput,
@@ -78,7 +78,7 @@ export const supabaseAuthAdapter: AuthPort = {
     };
   },
 
-  async signUp(input: SignUpInput): Promise<AuthResult> {
+  async signUp(input: SignUpInput): Promise<SignUpResult> {
     const supabase = getSupabaseClient();
     const { data, error } = await supabase.auth.signUp({
       email: input.email,
@@ -95,14 +95,15 @@ export const supabaseAuthAdapter: AuthPort = {
     }
 
     if (!data.session) {
-      throw new AppError(
-        'API_VALIDATION',
-        'Cuenta creada. Confirma tu correo electrónico antes de iniciar sesión.'
-      );
+      return {
+        status: 'confirmation_required',
+        email: input.email,
+      };
     }
 
     const profile = await this.getProfile(data.user.id);
     return {
+      status: 'authenticated',
       session: mapSession(data.session),
       profile,
     };

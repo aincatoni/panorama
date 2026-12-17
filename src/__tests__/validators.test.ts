@@ -21,6 +21,7 @@ import {
   validateEventInput,
   validateEventTitle,
   validatePassword,
+  validatePasswordConfirmation,
 } from '../domain/validators';
 import type { Event } from '../types/event';
 
@@ -62,6 +63,10 @@ describe('Validadores de entrada y seguridad', () => {
       'La contraseña debe tener entre 6 y 72 caracteres'
     );
     expect(() => validatePassword('a'.repeat(73))).toThrow(AppError);
+    expect(() => validatePasswordConfirmation('clave123', 'clave123')).not.toThrow();
+    expect(() => validatePasswordConfirmation('clave123', 'otra1234')).toThrow(
+      'Las contraseñas no coinciden'
+    );
   });
 
   it('valida nombre visible entre 2 y 50 caracteres tras trim', () => {

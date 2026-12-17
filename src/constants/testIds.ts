@@ -2,12 +2,16 @@ export const TEST_IDS = {
   auth: {
     emailInput: 'auth-email-input',
     passwordInput: 'auth-password-input',
+    confirmPasswordInput: 'auth-confirm-password-input',
+    togglePasswordButton: 'auth-toggle-password-button',
+    toggleConfirmPasswordButton: 'auth-toggle-confirm-password-button',
     displayNameInput: 'auth-display-name-input',
     loginButton: 'auth-login-button',
     registerButton: 'auth-register-button',
     goToRegisterLink: 'auth-go-to-register',
     goToLoginLink: 'auth-go-to-login',
     errorText: 'auth-error-text',
+    successBanner: 'auth-success-banner',
   },
   tabs: {
     explore: 'tab-explore',

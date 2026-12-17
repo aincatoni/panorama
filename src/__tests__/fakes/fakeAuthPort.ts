@@ -1,5 +1,5 @@
 import { AppError } from '../../domain/errors';
-import type { AuthPort, AuthResult } from '../../ports/auth';
+import type { AuthPort, AuthResult, SignUpResult } from '../../ports/auth';
 import type {
   SignInInput,
   SignUpInput,
@@ -10,6 +10,7 @@ import type {
 export class FakeAuthPort implements AuthPort {
   private users = new Map<string, { password: string; profile: UserProfile }>();
   private counter = 0;
+  requireEmailConfirmation = false;
 
   seedUser(user: UserProfile, password: string): void {
     this.users.set(user.email.toLowerCase(), { password, profile: user });
@@ -32,7 +33,7 @@ export class FakeAuthPort implements AuthPort {
     };
   }
 
-  async signUp(input: SignUpInput): Promise<AuthResult> {
+  async signUp(input: SignUpInput): Promise<SignUpResult> {
     const key = input.email.toLowerCase();
     if (this.users.has(key)) {
       throw new AppError('AUTH_EMAIL_TAKEN');
@@ -51,7 +52,14 @@ export class FakeAuthPort implements AuthPort {
       updatedAt: now,
     };
     this.users.set(key, { password: input.password, profile });
+    if (this.requireEmailConfirmation) {
+      return {
+        status: 'confirmation_required',
+        email: key,
+      };
+    }
     return {
+      status: 'authenticated',
       session: {
         userId: profile.id,
         email: profile.email,

@@ -26,6 +26,7 @@ export default function LoginScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -101,30 +102,51 @@ export default function LoginScreen() {
               <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary, fontWeight: '600' }]}>
                 Contraseña
               </Text>
-              <TextInput
-                ref={passwordRef}
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Mínimo 6 caracteres"
-                placeholderTextColor={colors.textSecondary}
-                secureTextEntry
-                autoComplete="password"
-                returnKeyType="done"
-                onSubmitEditing={() => {
-                  void handleSubmit();
-                }}
-                testID={TEST_IDS.auth.passwordInput}
-                accessibilityLabel="Contraseña"
+              <View
                 style={[
-                  styles.input,
-                  TYPOGRAPHY.body,
+                  styles.passwordRow,
                   {
                     backgroundColor: colors.surface,
-                    color: colors.textPrimary,
                     borderColor: colors.border,
                   },
                 ]}
-              />
+              >
+                <TextInput
+                  ref={passwordRef}
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Mínimo 6 caracteres"
+                  placeholderTextColor={colors.textSecondary}
+                  secureTextEntry={!showPassword}
+                  autoComplete="password"
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    void handleSubmit();
+                  }}
+                  testID={TEST_IDS.auth.passwordInput}
+                  accessibilityLabel="Contraseña"
+                  style={[
+                    styles.passwordInput,
+                    TYPOGRAPHY.body,
+                    { color: colors.textPrimary },
+                  ]}
+                />
+                <Pressable
+                  onPress={() => setShowPassword((prev) => !prev)}
+                  testID={TEST_IDS.auth.togglePasswordButton}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                  }
+                  style={styles.eyeButton}
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={colors.textSecondary}
+                  />
+                </Pressable>
+              </View>
             </View>
 
             {errorText ? (
@@ -197,6 +219,26 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
+  },
+  passwordRow: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: SPACING.md,
+    paddingRight: SPACING.xs,
+  },
+  passwordInput: {
+    flex: 1,
+    minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: SPACING.sm,
+  },
+  eyeButton: {
+    minWidth: MIN_TOUCH_TARGET,
+    minHeight: MIN_TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   linkButton: {
     minHeight: MIN_TOUCH_TARGET,

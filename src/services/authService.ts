@@ -4,7 +4,7 @@ import {
   validateEmail,
   validatePassword,
 } from '../domain/validators';
-import type { AuthPort, AuthResult } from '../ports/auth';
+import type { AuthPort, AuthResult, SignUpResult } from '../ports/auth';
 import type { KeyValueStorePort } from '../ports/keyValueStore';
 import type { LoggerPort } from '../ports/logger';
 import type { SecureStorePort } from '../ports/secureStore';
@@ -27,7 +27,7 @@ export interface AuthServiceDeps {
 
 export interface AuthService {
   signIn(input: SignInInput): Promise<AuthResult>;
-  signUp(input: SignUpInput): Promise<AuthResult>;
+  signUp(input: SignUpInput): Promise<SignUpResult>;
   restoreSession(): Promise<AuthResult | null>;
   signOut(userId: string): Promise<void>;
   updateProfile(userId: string, input: UpdateProfileInput): Promise<UserProfile>;
@@ -53,8 +53,14 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       const password = validatePassword(input.password);
       const displayName = validateDisplayName(input.displayName);
       const result = await deps.authPort.signUp({ email, password, displayName });
-      await persistSession(result.session);
-      deps.logger.log('info', 'auth', 'Usuario registrado', { userId: result.session.userId });
+      if (result.status === 'authenticated') {
+        await persistSession(result.session);
+        deps.logger.log('info', 'auth', 'Usuario registrado', {
+          userId: result.session.userId,
+        });
+      } else {
+        deps.logger.log('info', 'auth', 'Registro pendiente de confirmación de correo');
+      }
       return result;
     },
 

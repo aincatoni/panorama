@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { appContainer } from '../composition';
 import { isSupabaseConfigured } from '../adapters/supabaseClient';
+import type { SignUpResult } from '../ports/auth';
 import type {
   AuthSession,
   SignInInput,
@@ -22,7 +23,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   signIn: (input: SignInInput) => Promise<void>;
-  signUp: (input: SignUpInput) => Promise<void>;
+  signUp: (input: SignUpInput) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   updateProfile: (input: UpdateProfileInput) => Promise<UserProfile>;
 }
@@ -75,10 +76,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setProfile(result.profile);
   }, []);
 
-  const signUp = useCallback(async (input: SignUpInput) => {
+  const signUp = useCallback(async (input: SignUpInput): Promise<SignUpResult> => {
     const result = await appContainer.authService.signUp(input);
-    setSession(result.session);
-    setProfile(result.profile);
+    if (result.status === 'authenticated') {
+      setSession(result.session);
+      setProfile(result.profile);
+    }
+    return result;
   }, []);
 
   const signOut = useCallback(async () => {
