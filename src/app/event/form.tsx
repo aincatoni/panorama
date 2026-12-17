@@ -3,6 +3,7 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Switch,
@@ -58,7 +59,7 @@ export default function EventFormScreen() {
   const existingEvent: Event | undefined = detailQuery.data;
   const { createMutation, updateMutation, uploadCoverMutation } = useEventMutations();
 
-  const defaults = getDefaultStartEnd();
+  const [defaults] = useState(() => getDefaultStartEnd());
 
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const [descriptionDraft, setDescriptionDraft] = useState<string | null>(null);
@@ -117,8 +118,19 @@ export default function EventFormScreen() {
   useLayoutEffect(() => {
     navigation.setOptions({
       title: isEditing ? 'Editar panorama' : 'Nuevo panorama',
+      headerLeft: () => (
+        <Pressable
+          onPress={() => router.back()}
+          testID={TEST_IDS.eventForm.cancelButton}
+          accessibilityRole="button"
+          accessibilityLabel="Cancelar y cerrar formulario"
+          style={styles.headerCancel}
+        >
+          <Text style={[TYPOGRAPHY.callout, { color: colors.link }]}>Cancelar</Text>
+        </Pressable>
+      ),
     });
-  }, [navigation, isEditing]);
+  }, [navigation, isEditing, router, colors.link]);
 
   const applyDatePreset = (preset: 'today' | 'tomorrow' | 'weekend') => {
     const now = new Date();
@@ -604,6 +616,12 @@ export default function EventFormScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   flex: { flex: 1 },
+  headerCancel: {
+    minHeight: MIN_TOUCH_TARGET,
+    minWidth: MIN_TOUCH_TARGET,
+    justifyContent: 'center',
+    paddingRight: SPACING.sm,
+  },
   content: {
     padding: SPACING.md,
     gap: SPACING.md,

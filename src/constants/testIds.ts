@@ -65,6 +65,7 @@ export const TEST_IDS = {
     pickCameraButton: 'event-form-pick-camera-button',
     pickLibraryButton: 'event-form-pick-library-button',
     submitButton: 'event-form-submit-button',
+    cancelButton: 'event-form-cancel-button',
     errorText: 'event-form-error-text',
   },
   calendar: {

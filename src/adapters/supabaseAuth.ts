@@ -53,6 +53,13 @@ function mapAuthError(message: string, cause: unknown): AppError {
   if (lower.includes('already registered') || lower.includes('already exists')) {
     return new AppError('AUTH_EMAIL_TAKEN', undefined, cause);
   }
+  if (lower.includes('email not confirmed')) {
+    return new AppError(
+      'AUTH_INVALID_CREDENTIALS',
+      'Debes confirmar tu correo electrónico antes de iniciar sesión.',
+      cause
+    );
+  }
   if (lower.includes('invalid login') || lower.includes('invalid credentials')) {
     return new AppError('AUTH_INVALID_CREDENTIALS', undefined, cause);
   }
@@ -84,6 +91,7 @@ export const supabaseAuthAdapter: AuthPort = {
       email: input.email,
       password: input.password,
       options: {
+        emailRedirectTo: 'panorama://',
         data: {
           display_name: input.displayName,
         },

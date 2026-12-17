@@ -61,7 +61,7 @@ function RootNavigator() {
         <Stack.Screen
           name="event/form"
           options={{
-            presentation: 'formSheet',
+            presentation: 'modal',
             headerShown: true,
             title: 'Panorama',
           }}
