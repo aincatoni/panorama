@@ -141,6 +141,7 @@ export default function ProfileScreen() {
           <TextInput
             value={displayName}
             onChangeText={setDisplayNameDraft}
+            autoCapitalize="none"
             testID={TEST_IDS.profile.displayNameInput}
             accessibilityLabel="Nombre visible"
             returnKeyType="done"

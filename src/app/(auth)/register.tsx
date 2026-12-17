@@ -76,7 +76,7 @@ export default function RegisterScreen() {
                 onChangeText={setDisplayName}
                 placeholder="Ej. Pía Alarcón"
                 placeholderTextColor={colors.textSecondary}
-                autoCapitalize="words"
+                autoCapitalize="none"
                 returnKeyType="next"
                 onSubmitEditing={() => emailRef.current?.focus()}
                 testID={TEST_IDS.auth.displayNameInput}
