@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, LogBox, StyleSheet, View } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -7,6 +7,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppQueryClient } from '../hooks/queryClient';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { AuthProvider, useAuth } from '../hooks/useAuth';
+
+LogBox.ignoreAllLogs(true);
 
 function RootNavigator() {
   const { isAuthenticated, isLoading } = useAuth();

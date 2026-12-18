@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
   content: {
     padding: SPACING.md,
     gap: SPACING.md,
-    paddingBottom: SPACING.xxl,
+    paddingBottom: SPACING.xxl + 64,
   },
   coverSection: {
     gap: SPACING.sm,
