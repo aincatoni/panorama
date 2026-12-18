@@ -1,5 +1,5 @@
 import * as Calendar from 'expo-calendar';
-import { AppError } from '../domain/errors';
+import { AppError, isAppError } from '../domain/errors';
 import type {
   CalendarPort,
   ExternalCalendarEvent,
@@ -20,6 +20,18 @@ function toIsoString(value: string | Date): string {
   }
   const ms = Date.parse(value);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : value;
+}
+
+function assertNativeCalendarAvailable(): void {
+  if (
+    typeof Calendar.getCalendarPermissions !== 'function' ||
+    typeof Calendar.requestCalendarPermissions !== 'function'
+  ) {
+    throw new AppError(
+      'CALENDAR_UNAVAILABLE',
+      'El calendario nativo de iOS requiere abrir la app compilada Panorama (no Expo Go).'
+    );
+  }
 }
 
 async function getWritableCalendar(): Promise<Calendar.ExpoCalendar> {
@@ -44,16 +56,33 @@ export const expoCalendarAdapter: CalendarPort = {
   provider: 'ios_eventkit',
 
   async getPermission() {
-    const res = await Calendar.getCalendarPermissions(false);
-    return mapPermission(res);
+    assertNativeCalendarAvailable();
+    try {
+      const res = await Calendar.getCalendarPermissions(false);
+      return mapPermission(res);
+    } catch (err) {
+      if (isAppError(err)) {
+        throw err;
+      }
+      throw new AppError('CALENDAR_UNAVAILABLE', undefined, err);
+    }
   },
 
   async requestPermission() {
-    const res = await Calendar.requestCalendarPermissions(false);
-    return mapPermission(res);
+    assertNativeCalendarAvailable();
+    try {
+      const res = await Calendar.requestCalendarPermissions(false);
+      return mapPermission(res);
+    } catch (err) {
+      if (isAppError(err)) {
+        throw err;
+      }
+      throw new AppError('CALENDAR_UNAVAILABLE', undefined, err);
+    }
   },
 
   async createEvent(input: ExternalCalendarEventInput) {
+    assertNativeCalendarAvailable();
     const calendar = await getWritableCalendar();
     const created = await calendar.createEvent({
       title: input.title,
@@ -74,6 +103,7 @@ export const expoCalendarAdapter: CalendarPort = {
   },
 
   async updateEvent(externalEventId: string, input: ExternalCalendarEventInput) {
+    assertNativeCalendarAvailable();
     const existing = await Calendar.ExpoCalendarEvent.get(externalEventId);
     await existing.update({
       title: input.title,
@@ -106,6 +136,7 @@ export const expoCalendarAdapter: CalendarPort = {
     fromIso: string,
     toIso: string
   ): Promise<ExternalCalendarEvent[]> {
+    assertNativeCalendarAvailable();
     const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
     if (calendars.length === 0) {
       return [];

@@ -61,6 +61,7 @@ export default function EventDetailScreen() {
   const exportCalendarMutation = useExportEventToCalendarMutation();
 
   const [calendarFeedback, setCalendarFeedback] = useState<string | null>(null);
+  const [calendarError, setCalendarError] = useState<string | null>(null);
   const [rationaleVisible, setRationaleVisible] = useState(false);
   const [permissionBlocked, setPermissionBlocked] = useState(false);
 
@@ -87,6 +88,7 @@ export default function EventDetailScreen() {
       return;
     }
     setCalendarFeedback(null);
+    setCalendarError(null);
     try {
       const result = await exportCalendarMutation.mutateAsync(event);
       void appContainer.haptics.notify('success');
@@ -100,19 +102,25 @@ export default function EventDetailScreen() {
         setPermissionBlocked(true);
         setRationaleVisible(true);
       } else {
-        setCalendarFeedback(getErrorMessage(err));
+        setCalendarError(getErrorMessage(err));
       }
     }
   }, [event, exportCalendarMutation]);
 
   const handleExportCalendar = useCallback(async () => {
-    const status = await appContainer.calendarService.getPermissionStatus();
-    if (status.granted) {
-      await runCalendarExport();
-      return;
+    setCalendarFeedback(null);
+    setCalendarError(null);
+    try {
+      const status = await appContainer.calendarService.getPermissionStatus();
+      if (status.granted) {
+        await runCalendarExport();
+        return;
+      }
+      setPermissionBlocked(!status.canAskAgain);
+      setRationaleVisible(true);
+    } catch (err) {
+      setCalendarError(getErrorMessage(err));
     }
-    setPermissionBlocked(!status.canAskAgain);
-    setRationaleVisible(true);
   }, [runCalendarExport]);
 
   const confirmCancelEvent = useCallback(() => {
@@ -486,6 +494,14 @@ export default function EventDetailScreen() {
             {calendarFeedback}
           </Text>
         ) : null}
+        {calendarError ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[TYPOGRAPHY.footnote, { color: colors.destructiveText }]}
+          >
+            {calendarError}
+          </Text>
+        ) : null}
       </View>
 
       {event.description.trim().length > 0 ? (
@@ -604,6 +620,7 @@ const styles = StyleSheet.create({
   },
   rsvpButton: {
     flex: 1,
+    paddingHorizontal: SPACING.sm,
   },
   quickActions: {
     gap: SPACING.sm,

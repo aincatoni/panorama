@@ -58,14 +58,18 @@ export default function CalendarScreen() {
   const withCalendarPermission = async (action: () => Promise<void>) => {
     setErrorText(null);
     setFeedback(null);
-    const status = await appContainer.calendarService.getPermissionStatus();
-    if (status.granted) {
-      await action();
-      return;
+    try {
+      const status = await appContainer.calendarService.getPermissionStatus();
+      if (status.granted) {
+        await action();
+        return;
+      }
+      setPermissionBlocked(!status.canAskAgain);
+      setPendingAction(() => action);
+      setRationaleVisible(true);
+    } catch (err) {
+      setErrorText(getErrorMessage(err));
     }
-    setPermissionBlocked(!status.canAskAgain);
-    setPendingAction(() => action);
-    setRationaleVisible(true);
   };
 
   const handleExport = async (event: Event) => {
