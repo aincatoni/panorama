@@ -72,6 +72,11 @@ export const TEST_IDS = {
     exportList: 'calendar-export-list',
     importButton: 'calendar-import-button',
     upcomingList: 'calendar-upcoming-list',
+    googleSection: 'calendar-google-section',
+    googleConnectButton: 'calendar-google-connect-button',
+    googleDisconnectButton: 'calendar-google-disconnect-button',
+    googleImportButton: 'calendar-google-import-button',
+    googleUpcomingList: 'calendar-google-upcoming-list',
   },
   profile: {
     displayNameInput: 'profile-display-name-input',

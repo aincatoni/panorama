@@ -12,9 +12,15 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import {
   useCalendarLinksQuery,
+  useConnectGoogleCalendarMutation,
+  useDisconnectGoogleCalendarMutation,
   useExportEventToCalendarMutation,
+  useExportEventToGoogleCalendarMutation,
+  useGoogleCalendarStatusQuery,
   useImportExternalEventMutation,
+  useImportGoogleEventMutation,
   useUpcomingExternalEventsQuery,
+  useUpcomingGoogleEventsQuery,
 } from '../../hooks/useCalendar';
 import { useEventsInfiniteQuery } from '../../hooks/useEvents';
 import type { ExternalCalendarEvent } from '../../ports/calendar';
@@ -28,6 +34,7 @@ export default function CalendarScreen() {
   const userId = session?.userId ?? '';
 
   const [loadUpcoming, setLoadUpcoming] = useState(false);
+  const [loadGoogleUpcoming, setLoadGoogleUpcoming] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const [rationaleVisible, setRationaleVisible] = useState(false);
@@ -40,18 +47,58 @@ export default function CalendarScreen() {
   const exportMutation = useExportEventToCalendarMutation();
   const importMutation = useImportExternalEventMutation();
 
+  const googleStatusQuery = useGoogleCalendarStatusQuery();
+  const connectGoogleMutation = useConnectGoogleCalendarMutation();
+  const disconnectGoogleMutation = useDisconnectGoogleCalendarMutation();
+  const googleUpcomingQuery = useUpcomingGoogleEventsQuery(loadGoogleUpcoming);
+  const exportGoogleMutation = useExportEventToGoogleCalendarMutation();
+  const importGoogleMutation = useImportGoogleEventMutation();
+
+  const isGoogleConfigured = googleStatusQuery.data?.configured ?? false;
+  const isGoogleConnected = googleStatusQuery.data?.connected ?? false;
+
   const myEvents = useMemo<Event[]>(
     () => eventsQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [eventsQuery.data]
   );
 
   const linkedEventIds = useMemo(
-    () => new Set((linksQuery.data ?? []).map((link) => link.eventId)),
+    () =>
+      new Set(
+        (linksQuery.data ?? [])
+          .filter((link) => link.provider === 'ios_eventkit')
+          .map((link) => link.eventId)
+      ),
     [linksQuery.data]
   );
 
   const linkedExternalIds = useMemo(
-    () => new Set((linksQuery.data ?? []).map((link) => link.externalEventId)),
+    () =>
+      new Set(
+        (linksQuery.data ?? [])
+          .filter((link) => link.provider === 'ios_eventkit')
+          .map((link) => link.externalEventId)
+      ),
+    [linksQuery.data]
+  );
+
+  const googleLinkedEventIds = useMemo(
+    () =>
+      new Set(
+        (linksQuery.data ?? [])
+          .filter((link) => link.provider === 'google_calendar')
+          .map((link) => link.eventId)
+      ),
+    [linksQuery.data]
+  );
+
+  const googleLinkedExternalIds = useMemo(
+    () =>
+      new Set(
+        (linksQuery.data ?? [])
+          .filter((link) => link.provider === 'google_calendar')
+          .map((link) => link.externalEventId)
+      ),
     [linksQuery.data]
   );
 
@@ -98,6 +145,59 @@ export default function CalendarScreen() {
       const created = await importMutation.mutateAsync(external);
       void appContainer.haptics.notify('success');
       setFeedback(`"${created.title}" importado a tus panoramas.`);
+    } catch (err) {
+      setErrorText(getErrorMessage(err));
+    }
+  };
+
+  const handleConnectGoogle = async () => {
+    setErrorText(null);
+    setFeedback(null);
+    try {
+      await connectGoogleMutation.mutateAsync();
+      void appContainer.haptics.notify('success');
+      setFeedback('Cuenta de Google Calendar conectada.');
+    } catch (err) {
+      setErrorText(getErrorMessage(err));
+    }
+  };
+
+  const handleDisconnectGoogle = async () => {
+    setErrorText(null);
+    setFeedback(null);
+    try {
+      await disconnectGoogleMutation.mutateAsync();
+      setLoadGoogleUpcoming(false);
+      void appContainer.haptics.notify('success');
+      setFeedback('Cuenta de Google Calendar desconectada.');
+    } catch (err) {
+      setErrorText(getErrorMessage(err));
+    }
+  };
+
+  const handleExportGoogle = async (event: Event) => {
+    setErrorText(null);
+    setFeedback(null);
+    try {
+      const result = await exportGoogleMutation.mutateAsync(event);
+      void appContainer.haptics.notify('success');
+      setFeedback(
+        result.action === 'updated'
+          ? `"${event.title}" actualizado en Google Calendar.`
+          : `"${event.title}" sincronizado con Google Calendar.`
+      );
+    } catch (err) {
+      setErrorText(getErrorMessage(err));
+    }
+  };
+
+  const handleImportGoogle = async (external: ExternalCalendarEvent) => {
+    setErrorText(null);
+    setFeedback(null);
+    try {
+      const created = await importGoogleMutation.mutateAsync(external);
+      void appContainer.haptics.notify('success');
+      setFeedback(`"${created.title}" importado desde Google Calendar.`);
     } catch (err) {
       setErrorText(getErrorMessage(err));
     }
@@ -256,6 +356,174 @@ export default function CalendarScreen() {
             </View>
           );
         })}
+      </View>
+
+      <View style={styles.section} testID={TEST_IDS.calendar.googleSection}>
+        <Text
+          accessibilityRole="header"
+          style={[TYPOGRAPHY.title2, { color: colors.textPrimary }]}
+        >
+          Google Calendar
+        </Text>
+        <Text style={[TYPOGRAPHY.subheadline, { color: colors.textSecondary }]}>
+          Sincroniza e importa eventos externos usando OAuth 2.0 PKCE sin secretos en el cliente.
+        </Text>
+
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+            },
+          ]}
+        >
+          <View style={styles.cardHeader}>
+            <Text style={[TYPOGRAPHY.headline, { color: colors.textPrimary, flex: 1 }]}>
+              {isGoogleConnected ? '✓ Cuenta conectada' : 'Sin cuenta conectada'}
+            </Text>
+            {isGoogleConnected ? (
+              <Text style={[TYPOGRAPHY.footnote, { color: colors.successText, fontWeight: '600' }]}>
+                OAuth PKCE
+              </Text>
+            ) : null}
+          </View>
+
+          {!isGoogleConfigured && !isGoogleConnected ? (
+            <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
+              Configura EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID en .env para habilitar el inicio de sesión con Google.
+            </Text>
+          ) : null}
+
+          {isGoogleConnected ? (
+            <AccessibleButton
+              label="Desconectar cuenta"
+              variant="destructive"
+              icon="log-out-outline"
+              loading={disconnectGoogleMutation.isPending}
+              onPress={() => {
+                void handleDisconnectGoogle();
+              }}
+              testID={TEST_IDS.calendar.googleDisconnectButton}
+            />
+          ) : (
+            <AccessibleButton
+              label="Conectar Google Calendar"
+              variant="primary"
+              icon="logo-google"
+              loading={connectGoogleMutation.isPending}
+              onPress={() => {
+                void handleConnectGoogle();
+              }}
+              testID={TEST_IDS.calendar.googleConnectButton}
+            />
+          )}
+        </View>
+
+        {isGoogleConnected ? (
+          <>
+            {myEvents.map((event) => {
+              const isGoogleLinked = googleLinkedEventIds.has(event.id);
+              return (
+                <View
+                  key={`google-${event.id}`}
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <View style={styles.cardHeader}>
+                    <Text style={[TYPOGRAPHY.headline, { color: colors.textPrimary, flex: 1 }]}>
+                      {event.title}
+                    </Text>
+                    {isGoogleLinked ? (
+                      <Text
+                        style={[TYPOGRAPHY.footnote, { color: colors.successText, fontWeight: '600' }]}
+                      >
+                        ✓ En Google
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
+                    {formatEventCardDate(event.startsAt)}
+                  </Text>
+                  <AccessibleButton
+                    label={
+                      isGoogleLinked
+                        ? 'Actualizar en Google Calendar'
+                        : 'Sincronizar con Google Calendar'
+                    }
+                    variant={isGoogleLinked ? 'secondary' : 'primary'}
+                    icon="logo-google"
+                    loading={exportGoogleMutation.isPending}
+                    onPress={() => {
+                      void handleExportGoogle(event);
+                    }}
+                  />
+                </View>
+              );
+            })}
+
+            <View style={styles.section} testID={TEST_IDS.calendar.googleUpcomingList}>
+              <AccessibleButton
+                label="Buscar eventos próximos en Google"
+                variant="secondary"
+                icon="cloud-download-outline"
+                loading={googleUpcomingQuery.isFetching}
+                onPress={() => {
+                  setErrorText(null);
+                  setLoadGoogleUpcoming(true);
+                  void googleUpcomingQuery.refetch();
+                }}
+                testID={TEST_IDS.calendar.googleImportButton}
+              />
+
+              {loadGoogleUpcoming && googleUpcomingQuery.isError ? (
+                <Text style={[TYPOGRAPHY.subheadline, { color: colors.destructiveText }]}>
+                  {getErrorMessage(googleUpcomingQuery.error)}
+                </Text>
+              ) : null}
+
+              {(googleUpcomingQuery.data ?? []).map((ext) => {
+                const alreadyImported = googleLinkedExternalIds.has(ext.externalEventId);
+                return (
+                  <View
+                    key={`google-ext-${ext.externalEventId}`}
+                    style={[
+                      styles.card,
+                      {
+                        backgroundColor: colors.surface,
+                        borderColor: colors.border,
+                        borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+                      },
+                    ]}
+                  >
+                    <Text style={[TYPOGRAPHY.headline, { color: colors.textPrimary }]}>
+                      {ext.title}
+                    </Text>
+                    <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
+                      {formatEventCardDate(ext.startsAt)}
+                    </Text>
+                    <AccessibleButton
+                      label={alreadyImported ? 'Ya importado' : 'Importar a Panorama'}
+                      variant="secondary"
+                      disabled={alreadyImported}
+                      loading={importGoogleMutation.isPending}
+                      onPress={() => {
+                        void handleImportGoogle(ext);
+                      }}
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
       </View>
 
       <PermissionRationaleModal

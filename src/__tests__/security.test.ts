@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { createGoogleCalendarAdapter } from '../adapters/googleCalendar';
 import { AppError } from '../domain/errors';
+import { GOOGLE_TOKENS_STORAGE_KEY } from '../domain/googleCalendarHelpers';
 import { redactSensitiveData } from '../domain/redact';
 import {
   assertHttpsUrl,
@@ -88,6 +90,36 @@ describe('Suite de Seguridad TDD (SEC-01..08)', () => {
 
     expect(secureStore.store.size).toBe(1);
     expect(keyValueStore.store.size).toBe(0);
+
+    const googleAdapter = createGoogleCalendarAdapter({
+      clientId: '12345-sec.apps.googleusercontent.com',
+      secureStore,
+      logger,
+      oauthBroker: {
+        async authorize() {
+          return {
+            accessToken: 'oauth-sec-token',
+            refreshToken: 'oauth-sec-refresh',
+            expiresAt: Date.now() + 3_600_000,
+          };
+        },
+        async refresh(_c, refreshToken) {
+          return {
+            accessToken: 'oauth-sec-token-2',
+            refreshToken,
+            expiresAt: Date.now() + 3_600_000,
+          };
+        },
+        async revoke() {},
+      },
+    });
+    await googleAdapter.connect();
+
+    expect(secureStore.store.has(GOOGLE_TOKENS_STORAGE_KEY)).toBe(true);
+    expect(keyValueStore.store.size).toBe(0);
+
+    await authService.signOut('user-sec');
+    expect(secureStore.store.has(GOOGLE_TOKENS_STORAGE_KEY)).toBe(false);
   });
 
   it('SEC-03: control de propiedad anti-IDOR en mutaciones de eventos (R3)', async () => {

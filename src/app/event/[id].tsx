@@ -28,7 +28,9 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import {
   useCalendarLinksQuery,
+  useConnectGoogleCalendarMutation,
   useExportEventToCalendarMutation,
+  useExportEventToGoogleCalendarMutation,
 } from '../../hooks/useCalendar';
 import { useEventMutations } from '../../hooks/useEventMutation';
 import {
@@ -59,6 +61,8 @@ export default function EventDetailScreen() {
   const { cancelMutation, deleteMutation } = useEventMutations();
   const linksQuery = useCalendarLinksQuery();
   const exportCalendarMutation = useExportEventToCalendarMutation();
+  const connectGoogleMutation = useConnectGoogleCalendarMutation();
+  const exportGoogleCalendarMutation = useExportEventToGoogleCalendarMutation();
 
   const [calendarFeedback, setCalendarFeedback] = useState<string | null>(null);
   const [calendarError, setCalendarError] = useState<string | null>(null);
@@ -67,7 +71,17 @@ export default function EventDetailScreen() {
 
   const isOwner = event ? isEventOwner(event, userId) : false;
   const isLinkedToCalendar = useMemo(
-    () => (linksQuery.data ?? []).some((link) => link.eventId === eventId),
+    () =>
+      (linksQuery.data ?? []).some(
+        (link) => link.provider === 'ios_eventkit' && link.eventId === eventId
+      ),
+    [linksQuery.data, eventId]
+  );
+  const isLinkedToGoogleCalendar = useMemo(
+    () =>
+      (linksQuery.data ?? []).some(
+        (link) => link.provider === 'google_calendar' && link.eventId === eventId
+      ),
     [linksQuery.data, eventId]
   );
 
@@ -123,6 +137,29 @@ export default function EventDetailScreen() {
     }
   }, [runCalendarExport]);
 
+  const handleSyncGoogleCalendar = useCallback(async () => {
+    if (!event) {
+      return;
+    }
+    setCalendarFeedback(null);
+    setCalendarError(null);
+    try {
+      const status = await appContainer.googleCalendarAdapter.getConnectionStatus();
+      if (!status.connected) {
+        await connectGoogleMutation.mutateAsync();
+      }
+      const result = await exportGoogleCalendarMutation.mutateAsync(event);
+      void appContainer.haptics.notify('success');
+      setCalendarFeedback(
+        result.action === 'updated'
+          ? 'Actualizado en Google Calendar.'
+          : 'Sincronizado con Google Calendar.'
+      );
+    } catch (err) {
+      setCalendarError(getErrorMessage(err));
+    }
+  }, [event, connectGoogleMutation, exportGoogleCalendarMutation]);
+
   const confirmCancelEvent = useCallback(() => {
     if (!event) {
       return;
@@ -172,12 +209,16 @@ export default function EventDetailScreen() {
     const calendarOption = isLinkedToCalendar
       ? 'Actualizar en Calendario iOS'
       : 'Exportar a Calendario iOS';
+    const googleCalendarOption = isLinkedToGoogleCalendar
+      ? 'Actualizar en Google Calendar'
+      : 'Sincronizar con Google Calendar';
 
     if (isOwner) {
       const options = [
         'Editar panorama',
         'Compartir panorama',
         calendarOption,
+        googleCalendarOption,
         'Cancelar panorama',
         'Eliminar panorama',
         'Cerrar',
@@ -185,8 +226,8 @@ export default function EventDetailScreen() {
       ActionSheetIOS.showActionSheetWithOptions(
         {
           options,
-          destructiveButtonIndex: 4,
-          cancelButtonIndex: 5,
+          destructiveButtonIndex: 5,
+          cancelButtonIndex: 6,
           title: event.title,
         },
         (index) => {
@@ -197,8 +238,10 @@ export default function EventDetailScreen() {
           } else if (index === 2) {
             void handleExportCalendar();
           } else if (index === 3) {
-            confirmCancelEvent();
+            void handleSyncGoogleCalendar();
           } else if (index === 4) {
+            confirmCancelEvent();
+          } else if (index === 5) {
             confirmDeleteEvent();
           }
         }
@@ -206,11 +249,16 @@ export default function EventDetailScreen() {
       return;
     }
 
-    const options = ['Compartir panorama', calendarOption, 'Cerrar'];
+    const options = [
+      'Compartir panorama',
+      calendarOption,
+      googleCalendarOption,
+      'Cerrar',
+    ];
     ActionSheetIOS.showActionSheetWithOptions(
       {
         options,
-        cancelButtonIndex: 2,
+        cancelButtonIndex: 3,
         title: event.title,
       },
       (index) => {
@@ -218,6 +266,8 @@ export default function EventDetailScreen() {
           void handleShare();
         } else if (index === 1) {
           void handleExportCalendar();
+        } else if (index === 2) {
+          void handleSyncGoogleCalendar();
         }
       }
     );
@@ -225,9 +275,11 @@ export default function EventDetailScreen() {
     event,
     isOwner,
     isLinkedToCalendar,
+    isLinkedToGoogleCalendar,
     router,
     handleShare,
     handleExportCalendar,
+    handleSyncGoogleCalendar,
     confirmCancelEvent,
     confirmDeleteEvent,
   ]);
@@ -335,6 +387,11 @@ export default function EventDetailScreen() {
         {isLinkedToCalendar ? (
           <Text style={[TYPOGRAPHY.footnote, { color: colors.successText, fontWeight: '600' }]}>
             ✓ En Calendario iOS
+          </Text>
+        ) : null}
+        {isLinkedToGoogleCalendar ? (
+          <Text style={[TYPOGRAPHY.footnote, { color: colors.successText, fontWeight: '600' }]}>
+            ✓ En Google Calendar
           </Text>
         ) : null}
       </View>

@@ -7,13 +7,17 @@ import type { CalendarProvider } from '../../types/event';
 import type { PermissionStatusResult } from '../../types/permissions';
 
 export class FakeCalendarPort implements CalendarPort {
-  readonly provider: CalendarProvider = 'ios_eventkit';
+  readonly provider: CalendarProvider;
   permission: PermissionStatusResult = { granted: true, canAskAgain: true };
   events = new Map<string, ExternalCalendarEvent>();
   upcomingEvents: ExternalCalendarEvent[] = [];
   private seq = 1;
   createCount = 0;
   updateCount = 0;
+
+  constructor(provider: CalendarProvider = 'ios_eventkit') {
+    this.provider = provider;
+  }
 
   async getPermission(): Promise<PermissionStatusResult> {
     return this.permission;

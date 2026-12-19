@@ -32,12 +32,12 @@ function isAbortError(error: unknown): boolean {
 
 function mapStatusToError(status: number): AppError {
   if (status === 401 || status === 403) {
-    return new AppError('AUTH_EXPIRED');
+    return new AppError('AUTH_EXPIRED', undefined, { status });
   }
   if (status >= 400 && status < 500) {
-    return new AppError('API_VALIDATION');
+    return new AppError('API_VALIDATION', undefined, { status });
   }
-  return new AppError('API_SERVER');
+  return new AppError('API_SERVER', undefined, { status });
 }
 
 function isRetryableError(error: unknown): boolean {

@@ -1,9 +1,11 @@
 import { asyncStorageStore } from './adapters/asyncStorageStore';
 import { devLogger } from './adapters/devLogger';
 import { expoCalendarAdapter } from './adapters/expoCalendar';
+import { expoGoogleOAuthBroker } from './adapters/expoGoogleOAuth';
 import { expoHapticsAdapter } from './adapters/expoHaptics';
 import { expoImagePickerAdapter } from './adapters/expoImagePicker';
 import { expoLocationAdapter } from './adapters/expoLocation';
+import { createGoogleCalendarAdapter } from './adapters/googleCalendar';
 import { openMeteoWeatherAdapter } from './adapters/openMeteoWeather';
 import { secureSessionStore } from './adapters/secureSessionStore';
 import { supabaseAuthAdapter } from './adapters/supabaseAuth';
@@ -19,6 +21,20 @@ import { createWeatherService } from './services/weatherService';
 const eventsService = createEventsService({
   eventsPort: supabaseEventsAdapter,
   storagePort: supabaseStorageAdapter,
+  logger: devLogger,
+});
+
+const googleCalendarAdapter = createGoogleCalendarAdapter({
+  clientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+  secureStore: secureSessionStore,
+  oauthBroker: expoGoogleOAuthBroker,
+  logger: devLogger,
+});
+
+const googleCalendarService = createCalendarService({
+  calendarPort: googleCalendarAdapter,
+  keyValueStore: asyncStorageStore,
+  eventsService,
   logger: devLogger,
 });
 
@@ -52,4 +68,6 @@ export const appContainer = {
     eventsService,
     logger: devLogger,
   }),
+  googleCalendarAdapter,
+  googleCalendarService,
 };

@@ -1,4 +1,5 @@
 import { AppError } from '../domain/errors';
+import { GOOGLE_TOKENS_STORAGE_KEY } from '../domain/googleCalendarHelpers';
 import {
   validateDisplayName,
   validateEmail,
@@ -90,6 +91,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
     async signOut(userId) {
       await deps.authPort.signOut();
       await deps.secureStore.deleteItem(SESSION_KEY);
+      await deps.secureStore.deleteItem(GOOGLE_TOKENS_STORAGE_KEY);
       await deps.keyValueStore.removeItem(`calendar_links_v1:${userId}`);
       deps.logger.log('info', 'auth', 'Sesión cerrada', { userId });
     },

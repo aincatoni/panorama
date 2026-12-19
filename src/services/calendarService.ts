@@ -30,11 +30,13 @@ export interface CalendarService {
   exportEvent(
     event: Event,
     userId: string,
-    reminderMinutes?: number
+    reminderMinutes?: number,
+    signal?: AbortSignal
   ): Promise<ExportCalendarResult>;
   listUpcomingExternalEvents(
     fromIso: string,
-    toIso: string
+    toIso: string,
+    signal?: AbortSignal
   ): Promise<ExternalCalendarEvent[]>;
   importExternalEvent(
     externalEvent: ExternalCalendarEvent,
@@ -98,7 +100,7 @@ export function createCalendarService(deps: CalendarServiceDeps): CalendarServic
       return readLinks(userId);
     },
 
-    async exportEvent(event, userId, reminderMinutes = 30) {
+    async exportEvent(event, userId, reminderMinutes = 30, signal) {
       await ensurePermission();
 
       const input: ExternalCalendarEventInput = {
@@ -118,12 +120,14 @@ export function createCalendarService(deps: CalendarServiceDeps): CalendarServic
 
       if (existingLink) {
         const stillExists = await deps.calendarPort.eventExists(
-          existingLink.externalEventId
+          existingLink.externalEventId,
+          signal
         );
         if (stillExists) {
           const updated = await deps.calendarPort.updateEvent(
             existingLink.externalEventId,
-            input
+            input,
+            signal
           );
           const nextLink: CalendarLink = {
             provider: deps.calendarPort.provider,
@@ -140,7 +144,7 @@ export function createCalendarService(deps: CalendarServiceDeps): CalendarServic
         }
       }
 
-      const created = await deps.calendarPort.createEvent(input);
+      const created = await deps.calendarPort.createEvent(input, signal);
       const nextLink: CalendarLink = {
         provider: deps.calendarPort.provider,
         eventId: event.id,
@@ -155,9 +159,9 @@ export function createCalendarService(deps: CalendarServiceDeps): CalendarServic
       return { action: 'created', link: nextLink };
     },
 
-    async listUpcomingExternalEvents(fromIso, toIso) {
+    async listUpcomingExternalEvents(fromIso, toIso, signal) {
       await ensurePermission();
-      return deps.calendarPort.listUpcomingEvents(fromIso, toIso);
+      return deps.calendarPort.listUpcomingEvents(fromIso, toIso, signal);
     },
 
     async importExternalEvent(externalEvent, userId) {

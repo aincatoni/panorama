@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { createGoogleCalendarAdapter } from '../adapters/googleCalendar';
 import type { Event } from '../types/event';
 import { createCalendarService } from '../services/calendarService';
 import { createEventsService } from '../services/eventsService';
@@ -6,6 +7,7 @@ import { FakeCalendarPort } from './fakes/fakeCalendarPort';
 import { FakeEventsPort } from './fakes/fakeEventsPort';
 import { FakeKeyValueStore } from './fakes/fakeKeyValueStore';
 import { FakeLogger } from './fakes/fakeLogger';
+import { FakeSecureStore } from './fakes/fakeSecureStore';
 import { FakeStoragePort } from './fakes/fakeStoragePort';
 
 function makeEvent(overrides: Partial<Event> = {}): Event {
@@ -172,5 +174,152 @@ describe('calendarService (EventKit TDD)', () => {
         'user-1'
       )
     ).rejects.toMatchObject({ code: 'API_VALIDATION' });
+  });
+});
+
+describe('calendarService (Google Calendar TDD - R13, R14)', () => {
+  it('exporta idempotente con provider google_calendar y coexiste con ios_eventkit sin sobrescribirse (R13)', async () => {
+    const keyValueStore = new FakeKeyValueStore();
+    const eventsPort = new FakeEventsPort();
+    const storagePort = new FakeStoragePort();
+    const logger = new FakeLogger();
+    const eventsService = createEventsService({ eventsPort, storagePort, logger });
+
+    const iosPort = new FakeCalendarPort('ios_eventkit');
+    const googlePort = new FakeCalendarPort('google_calendar');
+
+    const iosService = createCalendarService({
+      calendarPort: iosPort,
+      keyValueStore,
+      eventsService,
+      logger,
+      now: () => '2026-12-16T12:00:00.000Z',
+    });
+    const googleService = createCalendarService({
+      calendarPort: googlePort,
+      keyValueStore,
+      eventsService,
+      logger,
+      now: () => '2026-12-16T12:05:00.000Z',
+    });
+
+    const event = makeEvent();
+    const iosExport = await iosService.exportEvent(event, 'user-1');
+    const googleFirst = await googleService.exportEvent(event, 'user-1', 30);
+    expect(googleFirst.action).toBe('created');
+    expect(googleFirst.link.provider).toBe('google_calendar');
+    expect(iosExport.link.provider).toBe('ios_eventkit');
+
+    const googleSecond = await googleService.exportEvent(
+      makeEvent({ title: 'Meetup Editado' }),
+      'user-1',
+      15
+    );
+    expect(googleSecond.action).toBe('updated');
+    expect(googleSecond.link.externalEventId).toBe(googleFirst.link.externalEventId);
+
+    const allLinks = await googleService.getLinks('user-1');
+    expect(allLinks).toHaveLength(2);
+    expect(allLinks.map((l) => l.provider).sort()).toEqual([
+      'google_calendar',
+      'ios_eventkit',
+    ]);
+
+    // Si se borra externamente, recrea
+    googlePort.events.delete(googleFirst.link.externalEventId);
+    const googleRecreated = await googleService.exportEvent(event, 'user-1');
+    expect(googleRecreated.action).toBe('created');
+    expect(googleRecreated.link.externalEventId).not.toBe(
+      googleFirst.link.externalEventId
+    );
+  });
+
+  it('importa desde google_calendar rechazando duplicados y aislando por userId (R4, R14)', async () => {
+    const keyValueStore = new FakeKeyValueStore();
+    const eventsPort = new FakeEventsPort();
+    const storagePort = new FakeStoragePort();
+    const logger = new FakeLogger();
+    const eventsService = createEventsService({ eventsPort, storagePort, logger });
+    const googlePort = new FakeCalendarPort('google_calendar');
+
+    const googleService = createCalendarService({
+      calendarPort: googlePort,
+      keyValueStore,
+      eventsService,
+      logger,
+    });
+
+    const external = {
+      externalEventId: 'g-ext-100',
+      calendarId: 'primary',
+      title: 'Workshop Google Calendar',
+      notes: 'OAuth PKCE',
+      location: 'Remoto',
+      startsAt: '2026-12-24T15:00:00.000Z',
+      endsAt: '2026-12-24T17:00:00.000Z',
+    };
+
+    const imported = await googleService.importExternalEvent(external, 'user-1');
+    expect(imported.title).toBe('Workshop Google Calendar');
+
+    await expect(
+      googleService.importExternalEvent(external, 'user-1')
+    ).rejects.toMatchObject({ code: 'API_VALIDATION' });
+
+    expect(await googleService.getLinks('user-2')).toHaveLength(0);
+  });
+
+  it('demuestra polimorfismo end-to-end inyectando createGoogleCalendarAdapter en createCalendarService', async () => {
+    const secureStore = new FakeSecureStore();
+    const keyValueStore = new FakeKeyValueStore();
+    const eventsPort = new FakeEventsPort();
+    const storagePort = new FakeStoragePort();
+    const logger = new FakeLogger();
+    const eventsService = createEventsService({ eventsPort, storagePort, logger });
+
+    const googleAdapter = createGoogleCalendarAdapter({
+      clientId: '99999-test.apps.googleusercontent.com',
+      secureStore,
+      logger,
+      oauthBroker: {
+        async authorize() {
+          return {
+            accessToken: 'tok-e2e',
+            refreshToken: 'ref-e2e',
+            expiresAt: Date.now() + 3_600_000,
+          };
+        },
+        async refresh(_c, refreshToken) {
+          return {
+            accessToken: 'tok-e2e-2',
+            refreshToken,
+            expiresAt: Date.now() + 3_600_000,
+          };
+        },
+        async revoke() {},
+      },
+      fetchImpl: async (_input, init) => {
+        if (init?.method === 'POST') {
+          return new Response(JSON.stringify({ id: 'g-poly-1' }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ id: 'g-poly-1', status: 'confirmed' }), {
+          status: 200,
+        });
+      },
+    });
+
+    await googleAdapter.connect();
+
+    const service = createCalendarService({
+      calendarPort: googleAdapter,
+      keyValueStore,
+      eventsService,
+      logger,
+    });
+
+    const exported = await service.exportEvent(makeEvent(), 'user-1', 20);
+    expect(exported.action).toBe('created');
+    expect(exported.link.provider).toBe('google_calendar');
+    expect(exported.link.externalEventId).toBe('g-poly-1');
   });
 });
