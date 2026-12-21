@@ -1,17 +1,30 @@
 # Panorama (iOS) — Aplicación Móvil de Eventos bajo Apple HIG y Arquitectura Hexagonal
+## EXAMEN TRANSVERSAL — DESARROLLO DE APLICACIONES MÓVILES (`IF204`)
 
-> **Examen Transversal — Unidad de Cierre | Desarrollo de Aplicaciones Móviles (`IF204`)**  
-> **Institución:** Instituto Profesional San Sebastián · **Docente:** Boris Marcelo Belmar Muñoz  
-> **Equipo:** Ain Cortés · Pía Alarcón · **Repositorio:** [`github.com/aincatoni/panorama`](https://github.com/aincatoni/panorama)  
-> **Plataforma objetivo:** 100 % **iOS** (`com.ipss.panorama`) · **Stack:** React Native `0.88.2` · Expo SDK `58` · TypeScript `6` (`strict`) · Bun `1.3` · Supabase · TanStack Query
+---
+
+### DATOS DE IDENTIFICACIÓN
+* **Institución:** Instituto Profesional San Sebastián (IPSS)
+* **Asignatura:** Desarrollo de Aplicaciones Móviles (`IF204`)
+* **Evaluación:** Examen Transversal – Unidad de Cierre
+* **Docente:** Boris Marcelo Belmar Muñoz
+* **Estudiantes:** Pía Alarcón - Ain Cortés
+* **Año:** 2026
+* **Repositorio:** [`github.com/aincatoni/panorama`](https://github.com/aincatoni/panorama) (rama `main`)
+* **Plataforma y Stack:** 100 % **iOS** (`com.ipss.panorama`) · React Native `0.88.2` · Expo SDK `58` · TypeScript `6` (`strict`) · Bun `1.3` · Supabase · TanStack Query
+
+---
 
 **Panorama** es una aplicación móvil nativa para **iOS** orientada a crear, descubrir, gestionar y confirmar asistencia (*RSVP*) a eventos y actividades personales o comunitarias. Integra autenticación y persistencia en la nube (**Supabase** Auth + Postgres con **RLS** + Storage), pronóstico meteorológico (**Open-Meteo API**), periféricos nativos iOS (**GPS + Apple Maps**, **Cámara/Fototeca**, **Calendario EventKit**, **Share Sheet** y **Haptics**) y sincronización bidireccional con **Google Calendar API v3** mediante **OAuth 2.0 PKCE**. Todo el diseño visual, navegación y accesibilidad se rige por **Apple Human Interface Guidelines (HIG)** y **WCAG 2.1 AA**.
+
+> **Accesos rápidos para evaluación:**  
+> - **Video demo en iPhone físico:** [`https://youtu.be/DBukBAHZKYA`](https://youtu.be/DBukBAHZKYA)  
+> - **Catálogo completo de evidencias (62 capturas):** [`docs/evidencias/README.md`](docs/evidencias/README.md)
 
 ---
 
 ## Alcance y Trazabilidad a la Rúbrica (100 puntos)
 
-De acuerdo con los lineamientos del docente para el cierre de asignatura:
 - **Enfoque 100 % iOS:** Se priorizó una única plataforma para profundizar en **Apple HIG**, accesibilidad (*VoiceOver*, *Dynamic Type*, *Reduce Motion*, *Full Keyboard Access*) e integración nativa sin compromisos visuales entre plataformas.
 - **Exclusiones explícitas de alcance:** Notificaciones push remotas y sincronización en tiempo real multi-dispositivo (fuera de alcance evaluable).
 - **Estrategia de calendarios en dos niveles:** **Nivel 1 (Núcleo):** Calendario nativo iOS (`expo-calendar` / EventKit). **Nivel 2 (Extensión final):** **Google Calendar API v3** con **OAuth 2.0 PKCE** sin `client_secret` en el bundle, demostrando polimorfismo real sobre `CalendarPort`.
@@ -21,13 +34,13 @@ De acuerdo con los lineamientos del docente para el cierre de asignatura:
 | `I1` | Conceptos fundamentales del framework (arquitectura, componentes y terminología) | **10 pts** | [1. Conceptos Fundamentales](#1-conceptos-fundamentales-del-framework-i1--10-pts) | `package.json`, `app.json`, `src/app/_layout.tsx` |
 | `I2` | Patrones de diseño centrales con ejemplos concretos del marco | **12 pts** | [2. Patrones de Diseño Centrales](#2-patrones-de-diseño-centrales-i2--12-pts) | `src/ports/`, `src/adapters/`, `src/composition.ts`, `src/services/`, `src/hooks/` |
 | `I3` | Comparación clara y concisa con otros marcos populares | **12 pts** | [3. Comparativa de Frameworks y Justificación](#3-comparativa-de-frameworks-y-justificación-técnica-i3--12-pts) | Matriz RN+Expo vs Ionic/Capacitor vs Flutter vs SwiftUI |
-| `I4` | Principios básicos de diseño UI (jerarquía, balance, contraste, ritmo, proporción) | **12 pts** | [4.1 Principios UI (Apple HIG)](#41-principios-básicos-de-diseño-ui-i4--12-pts) | `src/theme/{tokens,categories,typography,spacing}.ts`, `A11Y-01..03` |
-| `I5` | Componentes comunes de UI (botones, menús, formularios, listas, navegadores) | **12 pts** | [4.2 Componentes Comunes y Navegación](#42-componentes-comunes-de-ui-i5--12-pts) | `src/app/`, `src/components/`, `ActionSheetIOS`, `FlatList` |
-| `I6` | Interfaces intuitivas, usables y accesibles (HIG + WCAG 2.1 AA) | **12 pts** | [4.3 Accesibilidad, Usabilidad y Capturas](#43-accesibilidad-usabilidad-y-evidencia-visual-i6--12-pts) | `audit:a11y`, `A11Y-01..06`, capturas Light/Dark y prueba de usabilidad |
-| `I7` | Interacción con periféricos del dispositivo (GPS, cámara, calendario, haptics) | **10 pts** | [5.1 Periféricos Nativos iOS](#51-periféricos-nativos-ios-i7--10-pts) | `expo-location`, `expo-image-picker`, `expo-calendar`, `expo-haptics`, `Share` |
-| `I8` | Integración con servicios web y APIs + seguridad | **10 pts** | [5.2 Servicios Web, APIs y Seguridad](#52-servicios-web-apis-y-seguridad-i8--10-pts) | Supabase RLS (`supabase/migrations/`), Open-Meteo, Google Calendar v3, `SEC-01..08` |
-| `I9` | Optimización de interacción con servicios web y APIs | **10 pts** | [5.3 Optimización de APIs y Rendimiento](#53-optimización-de-interacción-con-apis-i9--10-pts) | `queryClient.ts`, `useEvents.ts`, `useRsvpOptimistic.ts`, `httpClient.ts` |
-| | **TOTAL RÚBRICA** | **100 pts** | *Cobertura completa 100 % verificada* | **84 tests TDD · 6/6 specs E2E Appium · 0 hallazgos en auditorías** |
+| `I4` | Principios básicos de diseño UI (jerarquía, balance, contraste, ritmo, proporción) | **12 pts** | [4.1 Principios UI (Apple HIG)](#41-principios-básicos-de-diseño-ui-i4--12-pts) | `src/theme/{tokens,categories,typography,spacing}.ts`, [`docs/evidencias/03-accesibilidad-hig/`](docs/evidencias/03-accesibilidad-hig/) |
+| `I5` | Componentes comunes de UI (botones, menús, formularios, listas, navegadores) | **12 pts** | [4.2 Componentes Comunes y Navegación](#42-componentes-comunes-de-ui-i5--12-pts) | `src/app/`, `src/components/`, [`docs/evidencias/02-eventos-crud/`](docs/evidencias/02-eventos-crud/), [`docs/evidencias/e2e/`](docs/evidencias/e2e/) |
+| `I6` | Interfaces intuitivas, usables y accesibles (HIG + WCAG 2.1 AA) | **12 pts** | [4.3 Accesibilidad, Usabilidad y Capturas](#43-accesibilidad-usabilidad-y-evidencia-visual-i6--12-pts) | `audit:a11y`, [`docs/evidencias/03-accesibilidad-hig/`](docs/evidencias/03-accesibilidad-hig/) y prueba de usabilidad |
+| `I7` | Interacción con periféricos del dispositivo (GPS, cámara, calendario, haptics) | **10 pts** | [5.1 Periféricos Nativos iOS](#51-periféricos-nativos-ios-i7--10-pts) | `expo-location`, `expo-image-picker`, `expo-calendar`, [`docs/evidencias/04-perifericos-ios/`](docs/evidencias/04-perifericos-ios/) |
+| `I8` | Integración con servicios web y APIs + seguridad | **10 pts** | [5.2 Servicios Web, APIs y Seguridad](#52-servicios-web-apis-y-seguridad-i8--10-pts) | Supabase RLS, Open-Meteo, [`docs/evidencias/05-google-calendar/`](docs/evidencias/05-google-calendar/), `SEC-01..08` |
+| `I9` | Optimización de interacción con servicios web y APIs | **10 pts** | [5.3 Optimización de APIs y Rendimiento](#53-optimización-de-interacción-con-apis-i9--10-pts) | `queryClient.ts`, `useEvents.ts`, `useRsvpOptimistic.ts`, [`docs/evidencias/07-calidad-y-logs/`](docs/evidencias/07-calidad-y-logs/) |
+| | **TOTAL RÚBRICA** | **100 pts** | *Cobertura completa 100 % verificada* | **87 tests TDD (1.732 aserciones) · 6/6 specs E2E Appium · 0 hallazgos en auditorías · 62 capturas + video en iPhone** |
 
 ---
 
@@ -195,7 +208,7 @@ onSettled: () => {
 ### 3.3 ¿Por qué TypeScript + Bun + Expo SDK 58 frente a Swift/SwiftUI en un proyecto 100 % iOS?
 1. **Alineación con la evaluación:** La rúbrica evalúa arquitectura, patrones y comparativa sobre un framework multiplataforma con ecosistema JS/TS; React Native + Expo cumple ese marco entregando vistas UIKit nativas reales.
 2. **Continuidad y control de riesgo:** Permite reutilizar la arquitectura Puertos y Adaptadores, los validadores puros, las auditorías estáticas (`audit:security`, `audit:a11y`) y el pipeline Appium `XCUITest` consolidados en las unidades previas.
-3. **Ciclo TDD en milisegundos:** `bun test --coverage` ejecuta **84 pruebas (1.711 aserciones)** en **~586 ms** sin compilar un binario Xcode en cada iteración *Red → Green → Refactor*.
+3. **Ciclo TDD en milisegundos:** `bun test --coverage` ejecuta **87 pruebas (1.732 aserciones)** en **~717 ms** sin compilar un binario Xcode en cada iteración *Red → Green → Refactor*.
 4. **Módulos iOS listos y portabilidad futura:** `expo-location`, `expo-image-picker`, `expo-calendar`, `expo-secure-store` y `expo-haptics` resuelven el acceso nativo manteniendo ~90 % del código portable si el producto se expande a Android.
 
 > **Cuándo SÍ conviene Swift/SwiftUI nativo:** Aplicaciones iOS-only de largo plazo que requieran el día 1 capacidades exclusivas de Apple (*Widgets*, *Live Activities*, *watchOS*, *visionOS*, *ARKit/Metal*), tamaño mínimo de binario o ausencia total de runtime JS.
@@ -251,15 +264,21 @@ onSettled: () => {
 - **Dynamic Type y Reduce Motion:** Cero usos de `allowFontScaling={false}` en contenido; `useReduceMotion.ts` escucha `AccessibilityInfo.isReduceMotionEnabled()` y desactiva pulsos en `SkeletonList` (`A11Y-06`).
 - **Auditoría estática y Xcode Accessibility Inspector:** `bun run audit:a11y` verifica **19 vistas/componentes**, **76 `TEST_IDS`** y ausencia de bloqueo de escalado tipográfico con **0 hallazgos**, complementado con inspección de contraste y etiquetas en iOS Simulator.
 
-#### Galería de Evidencias en iOS Simulator (Light / Dark Mode, Clima, ActionSheetIOS y Google Calendar)
+#### Galería de Evidencias en iOS Simulator (Light / Dark Mode, Accesibilidad, Periféricos y Google Calendar)
 
 | Login Light Mode | Login Dark Mode | Explorar Light Mode | Explorar Dark Mode |
 |---|---|---|---|
-| ![Login Light](docs/evidencias/01-login-light.png) | ![Login Dark](docs/evidencias/02-login-dark.png) | ![Explorar Light](docs/evidencias/e2e/06-a11y-appearance-light.png) | ![Explorar Dark](docs/evidencias/e2e/06-a11y-appearance-dark.png) |
+| ![Login Light](docs/evidencias/01-autenticacion/01-login-light.png) | ![Login Dark](docs/evidencias/01-autenticacion/02-login-dark.png) | ![Explorar Light](docs/evidencias/03-accesibilidad-hig/01-explorar-light.png) | ![Explorar Dark](docs/evidencias/03-accesibilidad-hig/02-explorar-dark.png) |
 
 | Detalle + Clima Open-Meteo + Apple Maps | `ActionSheetIOS` nativo | Google Calendar conectado (PKCE) | Evento en Google Calendar Web |
 |---|---|---|---|
-| ![Detalle y Clima](docs/evidencias/e2e/04-location-weather.png) | ![ActionSheetIOS](docs/evidencias/google-calendar/02-action-sheet-sync-google.png) | ![Google Connected](docs/evidencias/google-calendar/01-google-calendar-connected.png) | ![Google Web Result](docs/evidencias/google-calendar/04-google-calendar-web-result.png) |
+| ![Detalle y Clima](docs/evidencias/e2e/04-location-weather.png) | ![ActionSheetIOS](docs/evidencias/05-google-calendar/02-action-sheet-sincronizar-google.png) | ![Google Connected](docs/evidencias/05-google-calendar/01-google-calendar-conectado.png) | ![Google Web Result](docs/evidencias/05-google-calendar/04-evento-en-google-calendar-web.png) |
+
+| Xcode Accessibility Audit (`0 warnings`) | Dynamic Type (`Explorar`) | Apple Maps desde Panorama | EventKit idempotente |
+|---|---|---|---|
+| ![Xcode A11y Audit](docs/evidencias/03-accesibilidad-hig/06-xcode-a11y-audit-0-warnings.png) | ![Dynamic Type](docs/evidencias/03-accesibilidad-hig/08-dynamic-type-explorar.png) | ![Apple Maps](docs/evidencias/04-perifericos-ios/08-apple-maps-desde-panorama.png) | ![EventKit Idempotente](docs/evidencias/04-perifericos-ios/13-eventkit-actualizacion-idempotente.png) |
+
+> **Ver todas las capturas organizadas por tema:** [`docs/evidencias/README.md`](docs/evidencias/README.md) (62 capturas verificadas en 8 carpetas).
 
 #### Prueba de Usabilidad en iOS Simulator (4 Tareas Evaluadas)
 
@@ -278,8 +297,9 @@ onSettled: () => {
 - **Permisos incrementales con *rationale* (`R10`):** `PermissionRationaleModal.tsx` explica el propósito antes de invocar el diálogo del sistema; si `canAskAgain === false` (`PERMISSION_BLOCKED`), ofrece abrir Ajustes de iOS mediante `Linking.openSettings()`.
 - **GPS (`expo-location`) + Apple Maps (`R11`):** Solo solicita permiso `whenInUse` (sin rastreo en segundo plano, verificado por `SEC-08`), ejecuta geocodificación inversa para obtener dirección legible y abre rutas mediante `maps://` en Apple Maps.
 - **Cámara y Fototeca (`expo-image-picker`, `R12`, `R17`):** Captura/selección en relación `16:9` con compresión `quality: 0.7`. Ante ausencia de cámara física en iOS Simulator, degrada de forma segura (`CAMERA_UNAVAILABLE`) ofreciendo seleccionar desde Fototeca.
-- **Calendario nativo iOS (`expo-calendar` / EventKit, `R13`, `R14`):** Exportación idempotente mediante `CalendarLink` en `AsyncStorage` (`calendar_links_v1:<userId>`) para actualizar sin duplicar, e importación segura validando título y rango horario.
+- **Calendario nativo iOS (`expo-calendar` / EventKit, `R13`, `R14`):** Exportación idempotente mediante `CalendarLink` en `AsyncStorage` (`calendar_links_v1:<userId>`) para actualizar sin duplicar, auto-sincronización al editar un evento (`syncIfLinked`) e importación segura validando título y rango horario.
 - **Share Sheet (`Share`) y Haptics (`expo-haptics`):** Compartir resumen del evento y retroalimentación táctil sutil en acciones principales.
+- **Evidencias de periféricos iOS:** [`docs/evidencias/04-perifericos-ios/`](docs/evidencias/04-perifericos-ios/) (14 capturas).
 
 ### 5.2 Servicios Web, APIs y Seguridad (`I8` — 10 pts)
 1. **Supabase (`Auth` + `Postgres RLS` + `Storage`):**
@@ -289,7 +309,7 @@ onSettled: () => {
 2. **Open-Meteo API (`src/adapters/openMeteoWeather.ts`):**
    - Pronóstico diario gratuito sin API key según latitud, longitud y fecha del evento, con mapeo de códigos WMO a texto/ícono en español y degradación elegante (`WEATHER_UNAVAILABLE`) si no hay respuesta.
 3. **Google Calendar API v3 (`src/adapters/googleCalendar.ts` + `expoGoogleOAuth.ts`):**
-   - Autenticación **OAuth 2.0 PKCE** para cliente iOS (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, sin `client_secret`), tokens persistidos únicamente en `expo-secure-store` (Keychain), exportación idempotente e importación sin duplicados (`provider: 'google_calendar'`).
+   - Autenticación **OAuth 2.0 PKCE** para cliente iOS (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, sin `client_secret`), tokens persistidos únicamente en `expo-secure-store` (Keychain), exportación idempotente, auto-sincronización al editar (`syncIfLinked`) e importación sin duplicados (`provider: 'google_calendar'`). Evidencias en [`docs/evidencias/05-google-calendar/`](docs/evidencias/05-google-calendar/).
 
 #### Matriz de Seguridad Verificada (`SEC-01..08`)
 
@@ -322,14 +342,15 @@ onSettled: () => {
 
 ### Resultados de Verificación Técnica (Verificados en `main`)
 
-| Verificación | Comando | Resultado observado |
-|---|---|---|
-| **Suite TDD + Cobertura** | `bun test --coverage` | **84 pass, 0 fail** (1.711 aserciones en 13 archivos) · **98,08 % funciones / 96,97 % líneas** |
-| **Tipado estricto** | `bun --bun x tsc --noEmit` | **0 errores** |
-| **Análisis estático** | `bun --bun x expo lint` | **0 errores** |
-| **Auditoría de seguridad** | `bun run audit:security` | **80 archivos verificados · 0 hallazgos** |
-| **Auditoría de accesibilidad** | `bun run audit:a11y` | **19 vistas/componentes · 76 `TEST_IDS` · 0 hallazgos** |
-| **Suite E2E iOS Simulator** | `bun run e2e:ios` | **6/6 specs en verde** (Appium 4 `XCUITest` + WebdriverIO v10) |
+| Verificación | Comando | Resultado observado | Evidencia |
+|---|---|---|---|
+| **Suite TDD + Cobertura** | `bun test --coverage` | **87 pass, 0 fail** (1.732 aserciones en 13 archivos) · **98,10 % funciones / 97,02 % líneas** | [`01-bun-test-coverage.png`](docs/evidencias/07-calidad-y-logs/01-bun-test-coverage.png) |
+| **Tipado estricto** | `bun --bun x tsc --noEmit` | **0 errores** | [`02-auditoria-estatica-security-a11y-tsc-lint.png`](docs/evidencias/07-calidad-y-logs/02-auditoria-estatica-security-a11y-tsc-lint.png) |
+| **Análisis estático** | `bun --bun x expo lint` | **0 errores** | [`02-auditoria-estatica-security-a11y-tsc-lint.png`](docs/evidencias/07-calidad-y-logs/02-auditoria-estatica-security-a11y-tsc-lint.png) |
+| **Auditoría de seguridad** | `bun run audit:security` | **80 archivos verificados · 0 hallazgos** | [`02-auditoria-estatica-security-a11y-tsc-lint.png`](docs/evidencias/07-calidad-y-logs/02-auditoria-estatica-security-a11y-tsc-lint.png) |
+| **Auditoría de accesibilidad** | `bun run audit:a11y` | **19 vistas/componentes · 76 `TEST_IDS` · 0 hallazgos** | [`02-auditoria-estatica-security-a11y-tsc-lint.png`](docs/evidencias/07-calidad-y-logs/02-auditoria-estatica-security-a11y-tsc-lint.png) |
+| **Logs nativos iOS (`R19`)** | `./scripts/ios-scenarios.sh logs` | **0 secretos expuestos** (`accessToken`, `refreshToken`, contraseñas) | [`03-logs-nativos-sin-secretos.png`](docs/evidencias/07-calidad-y-logs/03-logs-nativos-sin-secretos.png) |
+| **Suite E2E iOS Simulator** | `bun run e2e:ios` | **6/6 specs en verde** (Appium 4 `XCUITest` + WebdriverIO v10) | [`07-terminal-resumen-6-de-6-passed.png`](docs/evidencias/e2e/07-terminal-resumen-6-de-6-passed.png) |
 
 ### Suite E2E Appium 4 `XCUITest` (`e2e/specs/`)
 
@@ -342,7 +363,27 @@ onSettled: () => {
 | `05-calendar-permissions.e2e.ts` | *Rationale* incremental de permisos y exportación idempotente a EventKit | `docs/evidencias/e2e/05-calendar-permissions.png` |
 | `06-a11y-appearance.e2e.ts` | Alternancia Light/Dark Mode (`simctl ui`) y verificación de `TEST_IDS` | `docs/evidencias/e2e/06-a11y-appearance-{light,dark}.png` |
 
-> **Nota sobre Google Calendar OAuth:** El login interactivo de Google bloquea navegadores automatizados por políticas anti-bot; por ello, el adaptador se valida mediante pruebas TDD deterministas (`googleCalendarAdapter.test.ts`, `calendarService.test.ts`) más ejecución real en iOS Simulator documentada en [`docs/evidencias/google-calendar/`](docs/evidencias/google-calendar/).
+> **Nota sobre Google Calendar OAuth:** El login interactivo de Google bloquea navegadores automatizados por políticas anti-bot; por ello, el adaptador se valida mediante pruebas TDD deterministas (`googleCalendarAdapter.test.ts`, `calendarService.test.ts`) más ejecución real en iOS Simulator documentada en [`docs/evidencias/05-google-calendar/`](docs/evidencias/05-google-calendar/).
+
+### Demo en Dispositivo Físico (iPhone)
+
+- **Video de prueba completo en iPhone físico:** [`https://youtu.be/DBukBAHZKYA`](https://youtu.be/DBukBAHZKYA)
+- **Flujos demostrados:** Login en iOS con teclado activo, exploración y filtros por categoría, detalle con clima Open-Meteo y RSVP optimista, edición de horario con auto-sincronización bidireccional en **Apple Calendar (EventKit)** y **Google Calendar**, e instalación firmada nativa en dispositivo físico.
+- **Evidencias de firma y verificación en iOS:** [`docs/evidencias/08-iphone-fisico/`](docs/evidencias/08-iphone-fisico/).
+
+### Catálogo de Evidencias en el Repositorio
+
+| Carpeta | Capturas | Enlace directo |
+|---|---:|---|
+| Autenticación y Supabase | 7 | [`docs/evidencias/01-autenticacion/`](docs/evidencias/01-autenticacion/) |
+| Eventos, CRUD, Búsqueda y Perfil | 10 | [`docs/evidencias/02-eventos-crud/`](docs/evidencias/02-eventos-crud/) |
+| Accesibilidad, Apple HIG y Dynamic Type | 11 | [`docs/evidencias/03-accesibilidad-hig/`](docs/evidencias/03-accesibilidad-hig/) |
+| Periféricos Nativos iOS (Cámara, GPS, Maps, Share, EventKit) | 14 | [`docs/evidencias/04-perifericos-ios/`](docs/evidencias/04-perifericos-ios/) |
+| Google Calendar OAuth 2.0 PKCE | 7 | [`docs/evidencias/05-google-calendar/`](docs/evidencias/05-google-calendar/) |
+| Suite E2E Appium 4 `XCUITest` | 8 | [`docs/evidencias/e2e/`](docs/evidencias/e2e/) |
+| Calidad Estática, Cobertura y Logs (`R19`) | 3 | [`docs/evidencias/07-calidad-y-logs/`](docs/evidencias/07-calidad-y-logs/) |
+| Dispositivo Físico iPhone (+ [Video YouTube](https://youtu.be/DBukBAHZKYA)) | 2 | [`docs/evidencias/08-iphone-fisico/`](docs/evidencias/08-iphone-fisico/) |
+| **Índice navegable completo** | **62** | [`docs/evidencias/README.md`](docs/evidencias/README.md) |
 
 ### Guía Rápida de Ejecución Local
 
@@ -376,7 +417,7 @@ panorama/
 ├─ package.json                     # Scripts de test, lint, auditorías, ios y e2e:ios
 ├─ supabase/migrations/             # Esquema Postgres, índices, RLS y Storage bucket
 ├─ scripts/                         # security-audit.ts, a11y-audit.ts, ios-scenarios.sh
-├─ docs/evidencias/                 # Capturas Light/Dark, E2E Appium y Google Calendar
+├─ docs/evidencias/                 # Catálogo completo de 62 capturas (HIG, periféricos, Google Calendar, E2E, iPhone)
 ├─ e2e/                             # Config WDIO v10, Page Objects y 6 specs XCUITest
 └─ src/
    ├─ app/                          # Expo Router: (auth)/, (tabs)/, event/[id], event/form
