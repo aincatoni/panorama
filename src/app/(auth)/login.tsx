@@ -18,11 +18,11 @@ import { getErrorMessage } from '../../domain/errors';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../../theme/spacing';
-import { TYPOGRAPHY } from '../../theme/typography';
+import { FONT_SCALE_LIMITS, INPUT_TEXT_STYLE, TYPOGRAPHY } from '../../theme/typography';
 
 export default function LoginScreen() {
   const { signIn } = useAuth();
-  const { colors } = useAppTheme();
+  const { colors, fontScale } = useAppTheme();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -45,25 +45,30 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+    <SafeAreaView key={`fs-${fontScale}`} style={[styles.safe, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
         style={styles.flex}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <View style={[styles.logoBadge, { backgroundColor: colors.primary }]}>
-              <Ionicons name="compass-outline" size={32} color={colors.onPrimary} />
+            <View style={styles.brandRow}>
+              <View style={[styles.logoBadge, { backgroundColor: colors.primary }]}>
+                <Ionicons name="compass-outline" size={26} color={colors.onPrimary} />
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={[TYPOGRAPHY.largeTitle, { color: colors.textPrimary }]}
+              >
+                Panorama
+              </Text>
             </View>
-            <Text
-              accessibilityRole="header"
-              style={[TYPOGRAPHY.largeTitle, { color: colors.textPrimary }]}
-            >
-              Panorama
-            </Text>
             <Text style={[TYPOGRAPHY.body, { color: colors.textSecondary }]}>
               Inicia sesión para descubrir y organizar panoramas.
             </Text>
@@ -86,9 +91,10 @@ export default function LoginScreen() {
                 onSubmitEditing={() => passwordRef.current?.focus()}
                 testID={TEST_IDS.auth.emailInput}
                 accessibilityLabel="Correo electrónico"
+                maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
                 style={[
                   styles.input,
-                  TYPOGRAPHY.body,
+                  INPUT_TEXT_STYLE,
                   {
                     backgroundColor: colors.surface,
                     color: colors.textPrimary,
@@ -125,9 +131,10 @@ export default function LoginScreen() {
                   }}
                   testID={TEST_IDS.auth.passwordInput}
                   accessibilityLabel="Contraseña"
+                  maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
                   style={[
                     styles.passwordInput,
-                    TYPOGRAPHY.body,
+                    INPUT_TEXT_STYLE,
                     { color: colors.textPrimary },
                   ]}
                 />
@@ -192,23 +199,29 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
     justifyContent: 'center',
-    gap: SPACING.lg,
+    gap: SPACING.md,
   },
   header: {
-    gap: SPACING.sm,
+    gap: SPACING.xs + 2,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
   },
   logoBadge: {
-    width: 56,
-    height: 56,
+    width: 44,
+    height: 44,
     borderRadius: RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.xs,
   },
   form: {
-    gap: SPACING.md,
+    gap: SPACING.sm + 4,
   },
   field: {
     gap: SPACING.xs,

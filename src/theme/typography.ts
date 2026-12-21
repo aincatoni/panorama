@@ -24,3 +24,17 @@ export const TYPOGRAPHY: Record<
   footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
   caption: { fontSize: 12, lineHeight: 16, fontWeight: '400' },
 };
+
+/** Límites máximos de escalado Dynamic Type según rol visual, sin desactivar allowFontScaling. */
+export const FONT_SCALE_LIMITS = {
+  header: 1.35,
+  control: 1.6,
+  input: 1.6,
+  content: 2.0,
+} as const;
+
+/** Estilo base para TextInput de una línea sin lineHeight fijo para evitar recorte en Dynamic Type. */
+export const INPUT_TEXT_STYLE: Pick<TextStyle, 'fontSize' | 'fontWeight'> = {
+  fontSize: 17,
+  fontWeight: '400',
+};

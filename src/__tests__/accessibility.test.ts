@@ -12,7 +12,11 @@ import {
 } from '../theme/categories';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../theme/spacing';
 import { DARK_COLORS, getThemeColors, LIGHT_COLORS, type ThemeColors } from '../theme/tokens';
-import { TYPOGRAPHY } from '../theme/typography';
+import {
+  FONT_SCALE_LIMITS,
+  INPUT_TEXT_STYLE,
+  TYPOGRAPHY,
+} from '../theme/typography';
 import type { EventCategory } from '../types/event';
 
 function assertThemeContrast(colors: ThemeColors, label: string): void {
@@ -90,6 +94,15 @@ describe('Accesibilidad WCAG 2.1 AA y Apple HIG (A11Y-01, A11Y-02, A11Y-03, A11Y
   it('A11Y-06: desactiva duración de animaciones cuando Reduce Motion está activo (R22)', () => {
     expect(resolveAnimationDuration(300, true)).toBe(0);
     expect(resolveAnimationDuration(300, false)).toBe(300);
+  });
+
+  it('A11Y-07: define límites seguros de Dynamic Type e inputs sin lineHeight fijo (R22)', () => {
+    expect(FONT_SCALE_LIMITS.header).toBeGreaterThanOrEqual(1.25);
+    expect(FONT_SCALE_LIMITS.control).toBeGreaterThanOrEqual(1.5);
+    expect(FONT_SCALE_LIMITS.input).toBeGreaterThanOrEqual(1.5);
+    expect(FONT_SCALE_LIMITS.content).toBeGreaterThanOrEqual(2.0);
+    expect(INPUT_TEXT_STYLE.fontSize).toBeGreaterThanOrEqual(16);
+    expect('lineHeight' in INPUT_TEXT_STYLE).toBe(false);
   });
 
   it('A11Y-01b / A11Y-02b: categorías tienen etiqueta, ícono y contraste WCAG AA en Light y Dark Mode', () => {

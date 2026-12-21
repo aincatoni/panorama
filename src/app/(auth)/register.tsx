@@ -20,11 +20,11 @@ import { validatePasswordConfirmation } from '../../domain/validators';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../../theme/spacing';
-import { TYPOGRAPHY } from '../../theme/typography';
+import { FONT_SCALE_LIMITS, INPUT_TEXT_STYLE, TYPOGRAPHY } from '../../theme/typography';
 
 export default function RegisterScreen() {
   const { signUp } = useAuth();
-  const { colors } = useAppTheme();
+  const { colors, fontScale } = useAppTheme();
   const router = useRouter();
 
   const [displayName, setDisplayName] = useState('');
@@ -59,14 +59,17 @@ export default function RegisterScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]}>
+    <SafeAreaView key={`fs-${fontScale}`} style={[styles.safe, { backgroundColor: colors.background }]}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
         style={styles.flex}
       >
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
             <Text
@@ -137,9 +140,10 @@ export default function RegisterScreen() {
                   onSubmitEditing={() => emailRef.current?.focus()}
                   testID={TEST_IDS.auth.displayNameInput}
                   accessibilityLabel="Nombre visible"
+                  maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
                   style={[
                     styles.input,
-                    TYPOGRAPHY.body,
+                    INPUT_TEXT_STYLE,
                     {
                       backgroundColor: colors.surface,
                       color: colors.textPrimary,
@@ -171,9 +175,10 @@ export default function RegisterScreen() {
                   onSubmitEditing={() => passwordRef.current?.focus()}
                   testID={TEST_IDS.auth.emailInput}
                   accessibilityLabel="Correo electrónico"
+                  maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
                   style={[
                     styles.input,
-                    TYPOGRAPHY.body,
+                    INPUT_TEXT_STYLE,
                     {
                       backgroundColor: colors.surface,
                       color: colors.textPrimary,
@@ -213,9 +218,10 @@ export default function RegisterScreen() {
                     onSubmitEditing={() => confirmPasswordRef.current?.focus()}
                     testID={TEST_IDS.auth.passwordInput}
                     accessibilityLabel="Contraseña"
+                    maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
                     style={[
                       styles.passwordInput,
-                      TYPOGRAPHY.body,
+                      INPUT_TEXT_STYLE,
                       { color: colors.textPrimary },
                     ]}
                   />
@@ -269,9 +275,10 @@ export default function RegisterScreen() {
                     }}
                     testID={TEST_IDS.auth.confirmPasswordInput}
                     accessibilityLabel="Confirmar contraseña"
+                    maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
                     style={[
                       styles.passwordInput,
-                      TYPOGRAPHY.body,
+                      INPUT_TEXT_STYLE,
                       { color: colors.textPrimary },
                     ]}
                   />
@@ -339,7 +346,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
-    padding: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xxl,
     justifyContent: 'center',
     gap: SPACING.lg,
   },

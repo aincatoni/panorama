@@ -6,7 +6,7 @@ import { TEST_IDS } from '../constants/testIds';
 import { getErrorMessage, isAppError } from '../domain/errors';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../theme/spacing';
-import { TYPOGRAPHY } from '../theme/typography';
+import { FONT_SCALE_LIMITS, INPUT_TEXT_STYLE, TYPOGRAPHY } from '../theme/typography';
 import { AccessibleButton } from './AccessibleButton';
 import { PermissionRationaleModal } from './PermissionRationaleModal';
 
@@ -122,9 +122,10 @@ export function LocationPicker({
           placeholderTextColor={colors.textSecondary}
           testID={TEST_IDS.eventForm.locationNameInput}
           accessibilityLabel="Nombre del lugar del evento"
+          maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
           style={[
             styles.input,
-            TYPOGRAPHY.body,
+            INPUT_TEXT_STYLE,
             {
               backgroundColor: colors.surface,
               color: colors.textPrimary,
@@ -145,9 +146,10 @@ export function LocationPicker({
           placeholderTextColor={colors.textSecondary}
           testID={TEST_IDS.eventForm.addressInput}
           accessibilityLabel="Dirección del evento"
+          maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
           style={[
             styles.input,
-            TYPOGRAPHY.body,
+            INPUT_TEXT_STYLE,
             {
               backgroundColor: colors.surface,
               color: colors.textPrimary,

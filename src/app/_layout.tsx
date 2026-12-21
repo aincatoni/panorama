@@ -45,7 +45,7 @@ function RootNavigator() {
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
-          headerTintColor: colors.link,
+          headerTintColor: colors.textPrimary,
           headerTitleStyle: { color: colors.textPrimary },
           contentStyle: { backgroundColor: colors.background },
         }}

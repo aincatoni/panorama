@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { appContainer } from '../composition';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../theme/spacing';
-import { TYPOGRAPHY } from '../theme/typography';
+import { FONT_SCALE_LIMITS, TYPOGRAPHY } from '../theme/typography';
 
 export type AccessibleButtonVariant = 'primary' | 'secondary' | 'destructive' | 'ghost';
 
@@ -88,7 +88,12 @@ export function AccessibleButton({
       ) : (
         <>
           {icon ? <Ionicons name={icon} size={18} color={palette.fg} /> : null}
-          <Text style={[TYPOGRAPHY.headline, { color: palette.fg }]}>{label}</Text>
+          <Text
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.control}
+            style={[TYPOGRAPHY.headline, { color: palette.fg, flexShrink: 1, textAlign: 'center' }]}
+          >
+            {label}
+          </Text>
         </>
       )}
     </Pressable>

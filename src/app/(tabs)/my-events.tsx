@@ -16,13 +16,13 @@ import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import { useEventsInfiniteQuery } from '../../hooks/useEvents';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../../theme/spacing';
-import { TYPOGRAPHY } from '../../theme/typography';
+import { FONT_SCALE_LIMITS, TYPOGRAPHY } from '../../theme/typography';
 import type { Event } from '../../types/event';
 
 type MyEventsTab = 'organized' | 'attending';
 
 export default function MyEventsScreen() {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark, fontScale } = useAppTheme();
   const { session } = useAuth();
   const router = useRouter();
   const [segment, setSegment] = useState<MyEventsTab>('organized');
@@ -44,7 +44,7 @@ export default function MyEventsScreen() {
   }, [query.data, segment]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View key={`fs-${fontScale}`} style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -84,6 +84,7 @@ export default function MyEventsScreen() {
               ]}
             >
               <Text
+                maxFontSizeMultiplier={FONT_SCALE_LIMITS.control}
                 style={[
                   TYPOGRAPHY.subheadline,
                   {
@@ -109,6 +110,7 @@ export default function MyEventsScreen() {
               ]}
             >
               <Text
+                maxFontSizeMultiplier={FONT_SCALE_LIMITS.control}
                 style={[
                   TYPOGRAPHY.subheadline,
                   {
@@ -178,6 +180,8 @@ const styles = StyleSheet.create({
   segmentButton: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderRadius: RADIUS.sm,
     alignItems: 'center',
     justifyContent: 'center',

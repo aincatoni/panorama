@@ -16,7 +16,7 @@ import { getErrorMessage } from '../../domain/errors';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../../theme/spacing';
-import { TYPOGRAPHY } from '../../theme/typography';
+import { FONT_SCALE_LIMITS, INPUT_TEXT_STYLE, TYPOGRAPHY } from '../../theme/typography';
 import type { ThemePreference } from '../../types/auth';
 import type { EventCategory } from '../../types/event';
 
@@ -43,7 +43,7 @@ const THEME_OPTIONS: {
 
 export default function ProfileScreen() {
   const { profile, updateProfile, signOut } = useAuth();
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark, fontScale } = useAppTheme();
 
   const [displayNameDraft, setDisplayNameDraft] = useState<string | null>(null);
   const [preferredCategoriesDraft, setPreferredCategoriesDraft] = useState<
@@ -112,6 +112,7 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView
+      key={`fs-${fontScale}`}
       contentInsetAdjustmentBehavior="automatic"
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
@@ -145,9 +146,10 @@ export default function ProfileScreen() {
             testID={TEST_IDS.profile.displayNameInput}
             accessibilityLabel="Nombre visible"
             returnKeyType="done"
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
             style={[
               styles.input,
-              TYPOGRAPHY.body,
+              INPUT_TEXT_STYLE,
               {
                 backgroundColor: colors.background,
                 color: colors.textPrimary,
@@ -182,7 +184,7 @@ export default function ProfileScreen() {
           accessibilityRole="header"
           style={[TYPOGRAPHY.title3, { color: colors.textPrimary }]}
         >
-          Recordatorio por defecto (EventKit)
+          Recordatorio por defecto
         </Text>
         <View style={styles.rowOptions}>
           {REMINDER_OPTIONS.map((minutes) => {
@@ -203,6 +205,7 @@ export default function ProfileScreen() {
                 ]}
               >
                 <Text
+                  maxFontSizeMultiplier={FONT_SCALE_LIMITS.control}
                   style={[
                     TYPOGRAPHY.subheadline,
                     {
@@ -224,7 +227,7 @@ export default function ProfileScreen() {
           accessibilityRole="header"
           style={[TYPOGRAPHY.title3, { color: colors.textPrimary }]}
         >
-          Apariencia Apple HIG
+          Apariencia
         </Text>
         <View style={styles.rowOptions}>
           {THEME_OPTIONS.map((opt) => {
@@ -246,6 +249,7 @@ export default function ProfileScreen() {
                 ]}
               >
                 <Text
+                  maxFontSizeMultiplier={FONT_SCALE_LIMITS.control}
                   style={[
                     TYPOGRAPHY.subheadline,
                     {
@@ -333,11 +337,15 @@ const styles = StyleSheet.create({
   },
   rowOptions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.sm,
   },
   optionButton: {
     flex: 1,
+    minWidth: 90,
     minHeight: MIN_TOUCH_TARGET,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
     borderRadius: RADIUS.md,
     borderWidth: 1,
     alignItems: 'center',

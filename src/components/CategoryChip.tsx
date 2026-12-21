@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { CATEGORY_META, getCategoryStyle } from '../theme/categories';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../theme/spacing';
-import { TYPOGRAPHY } from '../theme/typography';
+import { FONT_SCALE_LIMITS, TYPOGRAPHY } from '../theme/typography';
 import type { EventCategory } from '../types/event';
 
 export interface CategoryChipProps {
@@ -57,6 +57,7 @@ export function CategoryChip({
     >
       <Ionicons name={iconName} size={compact ? 14 : 16} color={styleColors.fg} />
       <Text
+        maxFontSizeMultiplier={FONT_SCALE_LIMITS.control}
         style={[
           compact ? TYPOGRAPHY.footnote : TYPOGRAPHY.subheadline,
           styles.label,
@@ -104,5 +105,6 @@ const styles = StyleSheet.create({
   },
   label: {
     fontWeight: '600',
+    flexShrink: 1,
   },
 });

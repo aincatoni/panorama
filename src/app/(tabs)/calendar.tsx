@@ -29,7 +29,7 @@ import { TYPOGRAPHY } from '../../theme/typography';
 import type { Event } from '../../types/event';
 
 export default function CalendarScreen() {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark, fontScale } = useAppTheme();
   const { session } = useAuth();
   const userId = session?.userId ?? '';
 
@@ -205,6 +205,7 @@ export default function CalendarScreen() {
 
   return (
     <ScrollView
+      key={`fs-${fontScale}`}
       contentInsetAdjustmentBehavior="automatic"
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
@@ -245,7 +246,7 @@ export default function CalendarScreen() {
           Exportar a Calendario iOS (EventKit)
         </Text>
         <Text style={[TYPOGRAPHY.subheadline, { color: colors.textSecondary }]}>
-          Los eventos exportados mantienen un vínculo local para actualizarse sin duplicados.
+          Prioriza tu calendario local/iCloud de iOS y mantiene un vínculo para actualizar sin duplicados (evitando chocar con Google Calendar).
         </Text>
 
         {myEvents.length === 0 ? (

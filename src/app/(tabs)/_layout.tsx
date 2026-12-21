@@ -1,12 +1,13 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import { TEST_IDS } from '../../constants/testIds';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { MIN_TOUCH_TARGET } from '../../theme/spacing';
+import { FONT_SCALE_LIMITS } from '../../theme/typography';
 
 export default function TabsLayout() {
-  const { colors } = useAppTheme();
+  const { colors, fontScale } = useAppTheme();
   const router = useRouter();
 
   return (
@@ -25,6 +26,22 @@ export default function TabsLayout() {
           color: colors.textPrimary,
           fontWeight: '700',
         },
+        headerTitle: ({ children }) => (
+          <Text
+            key={`hdr-${fontScale}`}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.header}
+            accessibilityRole="header"
+            style={{
+              color: colors.textPrimary,
+              fontSize: 17,
+              fontWeight: '700',
+            }}
+          >
+            {children}
+          </Text>
+        ),
       }}
     >
       <Tabs.Screen
@@ -78,10 +95,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          title: 'Calendario iOS',
+          title: 'Calendario',
           tabBarLabel: 'Calendario',
           tabBarButtonTestID: TEST_IDS.tabs.calendar,
-          tabBarAccessibilityLabel: 'Pestaña Calendario iOS',
+          tabBarAccessibilityLabel: 'Pestaña Calendario',
           tabBarIcon: ({ focused, size }) => (
             <Ionicons
               name="calendar-outline"

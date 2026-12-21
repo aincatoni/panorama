@@ -19,7 +19,7 @@ import { getErrorMessage } from '../../domain/errors';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useEventsInfiniteQuery } from '../../hooks/useEvents';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../../theme/spacing';
-import { TYPOGRAPHY } from '../../theme/typography';
+import { FONT_SCALE_LIMITS, INPUT_TEXT_STYLE } from '../../theme/typography';
 import type { Event, EventCategory } from '../../types/event';
 
 const CATEGORY_FILTER_OPTIONS: {
@@ -36,7 +36,7 @@ const CATEGORY_FILTER_OPTIONS: {
 ];
 
 export default function ExploreScreen() {
-  const { colors } = useAppTheme();
+  const { colors, fontScale } = useAppTheme();
   const router = useRouter();
 
   const [search, setSearch] = useState('');
@@ -54,7 +54,7 @@ export default function ExploreScreen() {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View key={`fs-${fontScale}`} style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={events}
         keyExtractor={(item) => item.id}
@@ -98,7 +98,8 @@ export default function ExploreScreen() {
                 clearButtonMode="never"
                 testID={TEST_IDS.explore.searchInput}
                 accessibilityLabel="Buscar panoramas o lugares"
-                style={[styles.searchInput, TYPOGRAPHY.body, { color: colors.textPrimary }]}
+                maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
+                style={[styles.searchInput, INPUT_TEXT_STYLE, { color: colors.textPrimary }]}
               />
               {search.length > 0 ? (
                 <Pressable
@@ -194,6 +195,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     minHeight: MIN_TOUCH_TARGET,
+    paddingVertical: SPACING.sm,
   },
   clearButton: {
     minWidth: MIN_TOUCH_TARGET,
