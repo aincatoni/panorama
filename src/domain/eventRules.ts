@@ -77,3 +77,14 @@ export function computeUpdatedGoingCount(
   }
   return Math.max(0, currentCount - 1);
 }
+
+/** Formatea el contador de asistentes respetando singular/plural en español. */
+export function formatAttendeesCount(
+  goingCount: number,
+  capacity?: number | null
+): string {
+  if (capacity !== null && capacity !== undefined) {
+    return `${goingCount} / ${capacity} ${capacity === 1 ? 'asistente' : 'asistentes'}`;
+  }
+  return `${goingCount} ${goingCount === 1 ? 'asistente' : 'asistentes'}`;
+}

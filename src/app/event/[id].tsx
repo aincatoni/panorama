@@ -23,7 +23,7 @@ import { appContainer } from '../../composition';
 import { TEST_IDS } from '../../constants/testIds';
 import { formatEventDetailDateRange } from '../../domain/dateFormat';
 import { getErrorMessage, isAppError } from '../../domain/errors';
-import { canConfirmGoing, isEventOwner } from '../../domain/eventRules';
+import { canConfirmGoing, formatAttendeesCount, isEventOwner } from '../../domain/eventRules';
 import { useAppTheme } from '../../hooks/useAppTheme';
 import { useAuth } from '../../hooks/useAuth';
 import {
@@ -50,7 +50,7 @@ export default function EventDetailScreen() {
   const navigation = useNavigation();
   const router = useRouter();
   const { session } = useAuth();
-  const { scheme, colors, isDark } = useAppTheme();
+  const { scheme, colors, isDark, fontScale } = useAppTheme();
   const userId = session?.userId ?? '';
 
   const eventQuery = useEventDetailQuery(eventId);
@@ -299,19 +299,20 @@ export default function EventDetailScreen() {
               ]}
             >
               <Ionicons
-                name="ellipsis-horizontal-circle"
-                size={26}
-                color={colors.link}
+                name="ellipsis-horizontal"
+                size={22}
+                color={colors.textPrimary}
               />
             </Pressable>
           )
         : undefined,
     });
-  }, [navigation, event, openActionSheet, colors.link]);
+  }, [navigation, event, openActionSheet, colors.textPrimary]);
 
   if (eventQuery.isLoading) {
     return (
       <ScrollView
+        key={`fs-${fontScale}`}
         style={[styles.container, { backgroundColor: colors.background }]}
         contentContainerStyle={styles.content}
       >
@@ -322,7 +323,7 @@ export default function EventDetailScreen() {
 
   if (eventQuery.isError || !event) {
     return (
-      <View style={[styles.container, styles.centered, { backgroundColor: colors.background }]}>
+      <View key={`fs-${fontScale}`} style={[styles.container, styles.centered, { backgroundColor: colors.background }]}>
         <EmptyState
           icon="alert-circle-outline"
           title="No encontramos este panorama"
@@ -352,6 +353,7 @@ export default function EventDetailScreen() {
 
   return (
     <ScrollView
+      key={`fs-${fontScale}`}
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.content}
     >
@@ -385,14 +387,28 @@ export default function EventDetailScreen() {
           </Text>
         ) : null}
         {isLinkedToCalendar ? (
-          <Text style={[TYPOGRAPHY.footnote, { color: colors.successText, fontWeight: '600' }]}>
-            ✓ En Calendario iOS
-          </Text>
+          <View
+            style={[
+              styles.calendarPill,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[TYPOGRAPHY.caption, { color: colors.successText, fontWeight: '600' }]}>
+              ✓ En Calendario iOS
+            </Text>
+          </View>
         ) : null}
         {isLinkedToGoogleCalendar ? (
-          <Text style={[TYPOGRAPHY.footnote, { color: colors.successText, fontWeight: '600' }]}>
-            ✓ En Google Calendar
-          </Text>
+          <View
+            style={[
+              styles.calendarPill,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[TYPOGRAPHY.caption, { color: colors.successText, fontWeight: '600' }]}>
+              ✓ En Google Calendar
+            </Text>
+          </View>
         ) : null}
       </View>
 
@@ -426,9 +442,7 @@ export default function EventDetailScreen() {
             Tu asistencia
           </Text>
           <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary }]}>
-            {event.capacity
-              ? `${event.goingCount} / ${event.capacity} asistentes`
-              : `${event.goingCount} asistentes`}
+            {formatAttendeesCount(event.goingCount, event.capacity)}
           </Text>
         </View>
 
@@ -447,7 +461,7 @@ export default function EventDetailScreen() {
             disabled={event.status !== 'scheduled'}
             onPress={() => handleRsvp('interested')}
             testID={TEST_IDS.eventDetail.rsvpInterested}
-            style={styles.rsvpButton}
+            style={styles.rsvpButtonWide}
           />
           <AccessibleButton
             label="No voy"
@@ -668,16 +682,31 @@ const styles = StyleSheet.create({
   },
   rsvpHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: SPACING.xs,
   },
   rsvpButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.sm,
   },
   rsvpButton: {
-    flex: 1,
+    flex: 0.9,
+    minWidth: 84,
     paddingHorizontal: SPACING.sm,
+  },
+  rsvpButtonWide: {
+    flex: 1.35,
+    minWidth: 112,
+    paddingHorizontal: SPACING.sm,
+  },
+  calendarPill: {
+    borderRadius: RADIUS.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
   },
   quickActions: {
     gap: SPACING.sm,

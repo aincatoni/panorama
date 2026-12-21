@@ -6,6 +6,7 @@ import {
   canConfirmGoing,
   computeUpdatedGoingCount,
   filterSimilarEvents,
+  formatAttendeesCount,
   isEventOwner,
 } from '../domain/eventRules';
 import { redactSensitiveData } from '../domain/redact';
@@ -227,5 +228,13 @@ describe('Reglas de negocio de eventos (R2, R3, R7, R9)', () => {
     expect(computeUpdatedGoingCount(5, 'going', 'not_going')).toBe(4);
     expect(computeUpdatedGoingCount(0, 'going', 'not_going')).toBe(0);
     expect(computeUpdatedGoingCount(5, 'going', 'going')).toBe(5);
+  });
+
+  it('formatea el contador de asistentes en singular y plural', () => {
+    expect(formatAttendeesCount(0)).toBe('0 asistentes');
+    expect(formatAttendeesCount(1)).toBe('1 asistente');
+    expect(formatAttendeesCount(2)).toBe('2 asistentes');
+    expect(formatAttendeesCount(1, 1)).toBe('1 / 1 asistente');
+    expect(formatAttendeesCount(1, 10)).toBe('1 / 10 asistentes');
   });
 });

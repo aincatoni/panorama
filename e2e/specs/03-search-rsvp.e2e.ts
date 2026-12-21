@@ -42,7 +42,7 @@ describe('E2E-03: Búsqueda debounced, filtros por categoría y RSVP optimista',
 
     await detailPage.tapRsvpGoing();
     await driver.waitUntil(
-      async () => (await detailPage.getRsvpCountText()).includes('1 asistentes'),
+      async () => (await detailPage.getRsvpCountText()).includes('1 asistente'),
       { timeout: 10000, interval: 250 }
     );
 

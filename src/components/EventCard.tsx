@@ -1,10 +1,11 @@
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatEventCardDate } from '../domain/dateFormat';
+import { formatAttendeesCount } from '../domain/eventRules';
 import { useAppTheme } from '../hooks/useAppTheme';
 import { CATEGORY_META, getCategoryStyle } from '../theme/categories';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../theme/spacing';
-import { TYPOGRAPHY } from '../theme/typography';
+import { FONT_SCALE_LIMITS, TYPOGRAPHY } from '../theme/typography';
 import type { Event } from '../types/event';
 import { CategoryChip } from './CategoryChip';
 
@@ -23,7 +24,7 @@ export function EventCard({ event, onPress, testID }: EventCardProps) {
   const rsvpLabel =
     event.userAttendance === 'going'
       ? `Voy · ${event.goingCount}`
-      : `${event.goingCount} asistentes`;
+      : formatAttendeesCount(event.goingCount);
 
   const voiceOverSummary = [
     event.title,
@@ -82,11 +83,15 @@ export function EventCard({ event, onPress, testID }: EventCardProps) {
           <CategoryChip category={event.category} compact />
           <View style={styles.badgesRight}>
             {event.status === 'cancelled' ? (
-              <Text style={[TYPOGRAPHY.footnote, { color: colors.destructiveText, fontWeight: '600' }]}>
+              <Text
+                maxFontSizeMultiplier={FONT_SCALE_LIMITS.content}
+                style={[TYPOGRAPHY.footnote, { color: colors.destructiveText, fontWeight: '600' }]}
+              >
                 Cancelado
               </Text>
             ) : (
               <Text
+                maxFontSizeMultiplier={FONT_SCALE_LIMITS.content}
                 style={[
                   TYPOGRAPHY.footnote,
                   {
@@ -104,13 +109,17 @@ export function EventCard({ event, onPress, testID }: EventCardProps) {
           </View>
         </View>
 
-        <Text style={[TYPOGRAPHY.footnote, { color: colors.link, fontWeight: '600' }]}>
+        <Text
+          maxFontSizeMultiplier={FONT_SCALE_LIMITS.content}
+          style={[TYPOGRAPHY.footnote, { color: colors.link, fontWeight: '600' }]}
+        >
           {formattedDate}
         </Text>
 
         <Text
+          maxFontSizeMultiplier={FONT_SCALE_LIMITS.content}
           style={[TYPOGRAPHY.headline, { color: colors.textPrimary }]}
-          numberOfLines={2}
+          numberOfLines={3}
         >
           {event.title}
         </Text>
@@ -118,8 +127,9 @@ export function EventCard({ event, onPress, testID }: EventCardProps) {
         <View style={styles.locationRow}>
           <Ionicons name="location-outline" size={14} color={colors.textSecondary} />
           <Text
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.content}
             style={[TYPOGRAPHY.subheadline, { color: colors.textSecondary, flex: 1 }]}
-            numberOfLines={1}
+            numberOfLines={2}
           >
             {placeText}
           </Text>
@@ -156,6 +166,7 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.sm,
@@ -163,6 +174,7 @@ const styles = StyleSheet.create({
   badgesRight: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: SPACING.sm,
   },
   locationRow: {

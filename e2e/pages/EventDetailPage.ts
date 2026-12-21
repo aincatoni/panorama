@@ -60,7 +60,7 @@ export class EventDetailPage {
 
   get rsvpCountLabel() {
     return $(
-      byPredicate('type == "XCUIElementTypeStaticText" AND label CONTAINS "asistentes"')
+      byPredicate('type == "XCUIElementTypeStaticText" AND label CONTAINS "asistente"')
     );
   }
 
