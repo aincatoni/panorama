@@ -322,4 +322,72 @@ describe('calendarService (Google Calendar TDD - R13, R14)', () => {
     expect(exported.link.provider).toBe('google_calendar');
     expect(exported.link.externalEventId).toBe('g-poly-1');
   });
+
+  it('syncIfLinked no hace nada si el evento no está vinculado y no solicita permisos si fueron revocados', async () => {
+    const keyValueStore = new FakeKeyValueStore();
+    const eventsPort = new FakeEventsPort();
+    const storagePort = new FakeStoragePort();
+    const logger = new FakeLogger();
+    const eventsService = createEventsService({ eventsPort, storagePort, logger });
+
+    const iosPort = new FakeCalendarPort('ios_eventkit');
+    const googlePort = new FakeCalendarPort('google_calendar');
+
+    let iosRequestCalls = 0;
+    const originalIosRequest = iosPort.requestPermission.bind(iosPort);
+    iosPort.requestPermission = async () => {
+      iosRequestCalls += 1;
+      return originalIosRequest();
+    };
+
+    const iosService = createCalendarService({
+      calendarPort: iosPort,
+      keyValueStore,
+      eventsService,
+      logger,
+    });
+    const googleService = createCalendarService({
+      calendarPort: googlePort,
+      keyValueStore,
+      eventsService,
+      logger,
+    });
+
+    const event = makeEvent();
+    // Sin vínculo previo: retorna null sin pedir permisos ni crear eventos
+    expect(await iosService.syncIfLinked(event, 'user-1', 30)).toBeNull();
+    expect(iosRequestCalls).toBe(0);
+    expect(iosPort.createCount).toBe(0);
+
+    // Vinculado a ambos calendarios
+    await iosService.exportEvent(event, 'user-1', 30);
+    await googleService.exportEvent(event, 'user-1', 30);
+
+    // Si el permiso iOS fue revocado, syncIfLinked retorna null sin invocar requestPermission
+    iosPort.permission = { granted: false, canAskAgain: false };
+    expect(
+      await iosService.syncIfLinked(
+        makeEvent({ startsAt: '2026-12-21T19:00:00.000Z', endsAt: '2026-12-21T20:00:00.000Z' }),
+        'user-1',
+        15
+      )
+    ).toBeNull();
+    expect(iosRequestCalls).toBe(0);
+    expect(iosPort.updateCount).toBe(0);
+
+    // Con permiso activo, ambos actualizan en su lugar
+    iosPort.permission = { granted: true, canAskAgain: true };
+    const edited = makeEvent({
+      title: 'Meetup Reprogramado',
+      startsAt: '2026-12-21T19:00:00.000Z',
+      endsAt: '2026-12-21T20:00:00.000Z',
+    });
+    const iosSynced = await iosService.syncIfLinked(edited, 'user-1', 15);
+    const googleSynced = await googleService.syncIfLinked(edited, 'user-1', 15);
+
+    expect(iosSynced?.action).toBe('updated');
+    expect(googleSynced?.action).toBe('updated');
+    expect(iosPort.updateCount).toBe(1);
+    expect(googlePort.updateCount).toBe(1);
+  });
 });

@@ -34,22 +34,43 @@ function assertNativeCalendarAvailable(): void {
   }
 }
 
+function isGoogleBackedCalendar(cal: Calendar.ExpoCalendar): boolean {
+  const sourceName = (cal.source?.name ?? '').toLowerCase();
+  const title = (cal.title ?? '').toLowerCase();
+  return (
+    sourceName.includes('gmail') ||
+    sourceName.includes('google') ||
+    title.includes('@gmail.com')
+  );
+}
+
 async function getWritableCalendar(): Promise<Calendar.ExpoCalendar> {
+  let defaultCal: Calendar.ExpoCalendar | null = null;
   try {
-    const defaultCal = Calendar.getDefaultCalendarSync();
-    if (defaultCal?.allowsModifications) {
-      return defaultCal;
+    const candidate = Calendar.getDefaultCalendarSync();
+    if (candidate?.allowsModifications) {
+      defaultCal = candidate;
+      if (!isGoogleBackedCalendar(candidate)) {
+        return candidate;
+      }
     }
   } catch {
     // Fallback to querying calendars list below
   }
 
   const calendars = await Calendar.getCalendars(Calendar.EntityTypes.EVENT);
-  const writable = calendars.find((cal) => cal.allowsModifications);
-  if (!writable) {
-    throw new AppError('CALENDAR_UNAVAILABLE');
+  const writable = calendars.filter((cal) => cal.allowsModifications);
+  const localOrIcloud = writable.find((cal) => !isGoogleBackedCalendar(cal));
+  if (localOrIcloud) {
+    return localOrIcloud;
   }
-  return writable;
+  if (defaultCal) {
+    return defaultCal;
+  }
+  if (writable[0]) {
+    return writable[0];
+  }
+  throw new AppError('CALENDAR_UNAVAILABLE');
 }
 
 export const expoCalendarAdapter: CalendarPort = {

@@ -33,6 +33,12 @@ export interface CalendarService {
     reminderMinutes?: number,
     signal?: AbortSignal
   ): Promise<ExportCalendarResult>;
+  syncIfLinked(
+    event: Event,
+    userId: string,
+    reminderMinutes?: number,
+    signal?: AbortSignal
+  ): Promise<ExportCalendarResult | null>;
   listUpcomingExternalEvents(
     fromIso: string,
     toIso: string,
@@ -157,6 +163,30 @@ export function createCalendarService(deps: CalendarServiceDeps): CalendarServic
         eventId: event.id,
       });
       return { action: 'created', link: nextLink };
+    },
+
+    async syncIfLinked(event, userId, reminderMinutes = 30, signal) {
+      const links = await readLinks(userId);
+      const existingLink = links.find(
+        (item) =>
+          item.provider === deps.calendarPort.provider && item.eventId === event.id
+      );
+      if (!existingLink) {
+        return null;
+      }
+
+      const permission = await deps.calendarPort.getPermission();
+      if (!permission.granted) {
+        deps.logger.log(
+          'warn',
+          'calendar',
+          'Permiso de calendario no concedido al resincronizar evento editado',
+          { eventId: event.id, provider: deps.calendarPort.provider }
+        );
+        return null;
+      }
+
+      return this.exportEvent(event, userId, reminderMinutes, signal);
     },
 
     async listUpcomingExternalEvents(fromIso, toIso, signal) {

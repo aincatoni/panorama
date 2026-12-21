@@ -2,12 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { appContainer } from '../composition';
 import type { CreateEventInput, UpdateEventInput } from '../types/event';
 import { useAuth } from './useAuth';
+import { calendarQueryKeys } from './useCalendar';
 import { eventQueryKeys } from './useEvents';
 
 export function useEventMutations() {
   const queryClient = useQueryClient();
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const userId = session?.userId ?? '';
+  const reminderMinutes = profile?.defaultReminderMinutes ?? 30;
 
   const invalidateAll = () =>
     queryClient.invalidateQueries({ queryKey: eventQueryKeys.all });
@@ -19,14 +21,48 @@ export function useEventMutations() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       eventId,
       input,
     }: {
       eventId: string;
       input: UpdateEventInput;
-    }) => appContainer.eventsService.updateEvent(eventId, input, userId),
-    onSuccess: invalidateAll,
+    }) => {
+      const updated = await appContainer.eventsService.updateEvent(
+        eventId,
+        input,
+        userId
+      );
+      const syncResults = await Promise.allSettled([
+        appContainer.calendarService.syncIfLinked(updated, userId, reminderMinutes),
+        appContainer.googleCalendarService.syncIfLinked(
+          updated,
+          userId,
+          reminderMinutes
+        ),
+      ]);
+      if (syncResults.some((result) => result.status === 'rejected')) {
+        appContainer.logger.log(
+          'warn',
+          'calendar',
+          'Error al resincronizar calendario tras editar panorama',
+          { eventId }
+        );
+      }
+      return updated;
+    },
+    onSuccess: () => {
+      void invalidateAll();
+      void queryClient.invalidateQueries({
+        queryKey: calendarQueryKeys.links(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: calendarQueryKeys.upcoming(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: calendarQueryKeys.googleUpcoming(userId),
+      });
+    },
   });
 
   const cancelMutation = useMutation({
