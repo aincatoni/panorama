@@ -1,4 +1,4 @@
-import { type ComponentRef, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentRef, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -12,6 +12,9 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker, {
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { AccessibleButton } from '../../components/AccessibleButton';
 import { CategoryChip } from '../../components/CategoryChip';
@@ -26,7 +29,7 @@ import { useEventMutations } from '../../hooks/useEventMutation';
 import { useEventDetailQuery } from '../../hooks/useEvents';
 import { CATEGORY_META, getCategoryStyle } from '../../theme/categories';
 import { MIN_TOUCH_TARGET, RADIUS, SPACING } from '../../theme/spacing';
-import { TYPOGRAPHY } from '../../theme/typography';
+import { FONT_SCALE_LIMITS, INPUT_TEXT_STYLE, TYPOGRAPHY } from '../../theme/typography';
 import type { Event, EventCategory } from '../../types/event';
 
 const CATEGORIES: EventCategory[] = [
@@ -53,7 +56,7 @@ export default function EventFormScreen() {
   const isEditing = Boolean(eventId);
   const navigation = useNavigation();
   const router = useRouter();
-  const { scheme, colors, isDark } = useAppTheme();
+  const { scheme, colors, isDark, fontScale } = useAppTheme();
 
   const detailQuery = useEventDetailQuery(eventId ?? '');
   const existingEvent: Event | undefined = detailQuery.data;
@@ -88,9 +91,8 @@ export default function EventFormScreen() {
   const [permissionBlocked, setPermissionBlocked] = useState(false);
 
   const descriptionRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const startsAtRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const endsAtRef = useRef<ComponentRef<typeof TextInput>>(null);
   const capacityRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const pendingMediaSourceRef = useRef<'camera' | 'library' | null>(null);
 
   const title = titleDraft ?? existingEvent?.title ?? '';
   const description = descriptionDraft ?? existingEvent?.description ?? '';
@@ -115,6 +117,48 @@ export default function EventFormScreen() {
   const isPublic = isPublicDraft ?? existingEvent?.isPublic ?? true;
   const previewCoverUri = localCoverUri ?? existingEvent?.coverImageUrl ?? null;
 
+  const parsedStartsIso = parseDateTimeInput(startsAtText);
+  const startsAtDate = useMemo(
+    () => (parsedStartsIso ? new Date(parsedStartsIso) : new Date()),
+    [parsedStartsIso]
+  );
+  const parsedEndsIso = parseDateTimeInput(endsAtText);
+  const endsAtDate = useMemo(
+    () =>
+      parsedEndsIso
+        ? new Date(parsedEndsIso)
+        : new Date(startsAtDate.getTime() + 2 * 60 * 60 * 1000),
+    [parsedEndsIso, startsAtDate]
+  );
+  const minEndsAtDate = useMemo(
+    () => new Date(startsAtDate.getTime() + 15 * 60 * 1000),
+    [startsAtDate]
+  );
+
+  const handleStartsAtChange = (
+    _event: DateTimePickerEvent,
+    selectedDate?: Date
+  ) => {
+    if (!selectedDate) {
+      return;
+    }
+    setStartsAtDraft(formatDateTimeInput(selectedDate.toISOString()));
+    if (endsAtDate.getTime() <= selectedDate.getTime()) {
+      const nextEnd = new Date(selectedDate.getTime() + 2 * 60 * 60 * 1000);
+      setEndsAtDraft(formatDateTimeInput(nextEnd.toISOString()));
+    }
+  };
+
+  const handleEndsAtChange = (
+    _event: DateTimePickerEvent,
+    selectedDate?: Date
+  ) => {
+    if (!selectedDate) {
+      return;
+    }
+    setEndsAtDraft(formatDateTimeInput(selectedDate.toISOString()));
+  };
+
   useLayoutEffect(() => {
     navigation.setOptions({
       title: isEditing ? 'Editar panorama' : 'Nuevo panorama',
@@ -126,11 +170,16 @@ export default function EventFormScreen() {
           accessibilityLabel="Cancelar y cerrar formulario"
           style={styles.headerCancel}
         >
-          <Text style={[TYPOGRAPHY.callout, { color: colors.link }]}>Cancelar</Text>
+          <Text
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.header}
+            style={[TYPOGRAPHY.callout, { color: colors.textPrimary, fontWeight: '600' }]}
+          >
+            Cancelar
+          </Text>
         </Pressable>
       ),
     });
-  }, [navigation, isEditing, router, colors.link]);
+  }, [navigation, isEditing, router, colors.textPrimary]);
 
   const applyDatePreset = (preset: 'today' | 'tomorrow' | 'weekend') => {
     const now = new Date();
@@ -260,12 +309,14 @@ export default function EventFormScreen() {
 
   return (
     <KeyboardAvoidingView
+      key={`fs-${fontScale}`}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
         <View style={styles.coverSection}>
           {previewCoverUri ? (
@@ -354,9 +405,10 @@ export default function EventFormScreen() {
             onSubmitEditing={() => descriptionRef.current?.focus()}
             testID={TEST_IDS.eventForm.titleInput}
             accessibilityLabel="Título del panorama"
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
             style={[
               styles.input,
-              TYPOGRAPHY.body,
+              INPUT_TEXT_STYLE,
               {
                 backgroundColor: colors.surface,
                 color: colors.textPrimary,
@@ -380,6 +432,7 @@ export default function EventFormScreen() {
             numberOfLines={3}
             testID={TEST_IDS.eventForm.descriptionInput}
             accessibilityLabel="Descripción del panorama"
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.content}
             style={[
               styles.input,
               styles.multiline,
@@ -415,7 +468,7 @@ export default function EventFormScreen() {
 
         <View style={styles.field}>
           <Text style={[TYPOGRAPHY.footnote, { color: colors.textSecondary, fontWeight: '600' }]}>
-            Fecha y hora (AAAA-MM-DD HH:mm)
+            Fecha y hora
           </Text>
           <View style={styles.presetRow}>
             <AccessibleButton
@@ -438,53 +491,54 @@ export default function EventFormScreen() {
             />
           </View>
 
-          <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
-            Inicio
-          </Text>
-          <TextInput
-            ref={startsAtRef}
-            value={startsAtText}
-            onChangeText={setStartsAtDraft}
-            placeholder="2026-12-20 18:00"
-            placeholderTextColor={colors.textSecondary}
-            returnKeyType="next"
-            onSubmitEditing={() => endsAtRef.current?.focus()}
-            testID={TEST_IDS.eventForm.startsAtInput}
-            accessibilityLabel="Fecha y hora de inicio"
+          <View
             style={[
-              styles.input,
-              TYPOGRAPHY.body,
+              styles.dateRow,
               {
                 backgroundColor: colors.surface,
-                color: colors.textPrimary,
                 borderColor: colors.border,
               },
             ]}
-          />
+          >
+            <Text style={[TYPOGRAPHY.callout, { color: colors.textPrimary, fontWeight: '500' }]}>
+              Inicio
+            </Text>
+            <DateTimePicker
+              value={startsAtDate}
+              mode="datetime"
+              display="compact"
+              locale="es-CL"
+              themeVariant={scheme}
+              accentColor={colors.primary}
+              onChange={handleStartsAtChange}
+              testID={TEST_IDS.eventForm.startsAtInput}
+            />
+          </View>
 
-          <Text style={[TYPOGRAPHY.caption, { color: colors.textSecondary }]}>
-            Término
-          </Text>
-          <TextInput
-            ref={endsAtRef}
-            value={endsAtText}
-            onChangeText={setEndsAtDraft}
-            placeholder="2026-12-20 20:00"
-            placeholderTextColor={colors.textSecondary}
-            returnKeyType="next"
-            onSubmitEditing={() => capacityRef.current?.focus()}
-            testID={TEST_IDS.eventForm.endsAtInput}
-            accessibilityLabel="Fecha y hora de término"
+          <View
             style={[
-              styles.input,
-              TYPOGRAPHY.body,
+              styles.dateRow,
               {
                 backgroundColor: colors.surface,
-                color: colors.textPrimary,
                 borderColor: colors.border,
               },
             ]}
-          />
+          >
+            <Text style={[TYPOGRAPHY.callout, { color: colors.textPrimary, fontWeight: '500' }]}>
+              Término
+            </Text>
+            <DateTimePicker
+              value={endsAtDate}
+              mode="datetime"
+              display="compact"
+              locale="es-CL"
+              themeVariant={scheme}
+              accentColor={colors.primary}
+              minimumDate={minEndsAtDate}
+              onChange={handleEndsAtChange}
+              testID={TEST_IDS.eventForm.endsAtInput}
+            />
+          </View>
         </View>
 
         <LocationPicker
@@ -520,9 +574,10 @@ export default function EventFormScreen() {
             returnKeyType="done"
             testID={TEST_IDS.eventForm.capacityInput}
             accessibilityLabel="Cupo máximo opcional"
+            maxFontSizeMultiplier={FONT_SCALE_LIMITS.input}
             style={[
               styles.input,
-              TYPOGRAPHY.body,
+              INPUT_TEXT_STYLE,
               {
                 backgroundColor: colors.surface,
                 color: colors.textPrimary,
@@ -599,15 +654,28 @@ export default function EventFormScreen() {
         blocked={permissionBlocked}
         confirmLabel="Continuar"
         onConfirm={() => {
-          if (rationaleSource) {
-            void runPickMedia(rationaleSource);
-          }
+          pendingMediaSourceRef.current = rationaleSource;
+          setRationaleSource(null);
         }}
         onOpenSettings={() => {
+          pendingMediaSourceRef.current = null;
           setRationaleSource(null);
           void appContainer.locationService.openSettings();
         }}
-        onCancel={() => setRationaleSource(null)}
+        onCancel={() => {
+          pendingMediaSourceRef.current = null;
+          setRationaleSource(null);
+        }}
+        onDismiss={() => {
+          const source = pendingMediaSourceRef.current;
+          if (!source) {
+            return;
+          }
+          pendingMediaSourceRef.current = null;
+          setTimeout(() => {
+            void runPickMedia(source);
+          }, 150);
+        }}
       />
     </KeyboardAvoidingView>
   );
@@ -620,7 +688,7 @@ const styles = StyleSheet.create({
     minHeight: MIN_TOUCH_TARGET,
     minWidth: MIN_TOUCH_TARGET,
     justifyContent: 'center',
-    paddingRight: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
   },
   content: {
     padding: SPACING.md,
@@ -642,6 +710,7 @@ const styles = StyleSheet.create({
   },
   mediaButtons: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.sm,
   },
   noticeBox: {
@@ -670,8 +739,21 @@ const styles = StyleSheet.create({
   },
   presetRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.sm,
     marginBottom: SPACING.xs,
+  },
+  dateRow: {
+    minHeight: MIN_TOUCH_TARGET,
+    borderWidth: 1,
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
   },
   switchRow: {
     minHeight: MIN_TOUCH_TARGET,

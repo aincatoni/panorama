@@ -16,6 +16,7 @@ export interface PermissionRationaleModalProps {
   onConfirm: () => void;
   onOpenSettings?: () => void;
   onCancel: () => void;
+  onDismiss?: () => void;
 }
 
 export function PermissionRationaleModal({
@@ -28,6 +29,7 @@ export function PermissionRationaleModal({
   onConfirm,
   onOpenSettings,
   onCancel,
+  onDismiss,
 }: PermissionRationaleModalProps) {
   const { colors } = useAppTheme();
 
@@ -37,6 +39,7 @@ export function PermissionRationaleModal({
       transparent
       animationType="fade"
       onRequestClose={onCancel}
+      onDismiss={onDismiss}
       accessibilityViewIsModal
     >
       <View style={styles.backdrop}>

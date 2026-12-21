@@ -1,7 +1,25 @@
+import { Platform } from 'react-native';
+import { Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { AppError } from '../domain/errors';
 import type { MediaPickOptions, MediaPort, PickedImage } from '../ports/media';
 import type { PermissionStatusResult } from '../types/permissions';
+
+function isIosSimulator(): boolean {
+  if (Platform.OS !== 'ios') {
+    return false;
+  }
+  try {
+    const documentUri = Paths.document?.uri ?? '';
+    const bundleUri = Paths.bundle?.uri ?? '';
+    return (
+      documentUri.includes('/CoreSimulator/') ||
+      bundleUri.includes('/CoreSimulator/')
+    );
+  } catch {
+    return false;
+  }
+}
 
 function mapPermission(res: ImagePicker.PermissionResponse): PermissionStatusResult {
   return {
@@ -45,11 +63,13 @@ export const expoImagePickerAdapter: MediaPort = {
   },
 
   async launchCamera(options: MediaPickOptions) {
+    if (isIosSimulator()) {
+      throw new AppError('CAMERA_UNAVAILABLE');
+    }
     try {
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ['images'],
-        allowsEditing: options.allowsEditing ?? true,
-        aspect: options.aspect ?? [16, 9],
+        allowsEditing: false,
         quality: options.quality,
       });
       return mapAsset(result);
