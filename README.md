@@ -18,6 +18,7 @@
 **Panorama** es una aplicación móvil nativa para **iOS** orientada a crear, descubrir, gestionar y confirmar asistencia (*RSVP*) a eventos y actividades personales o comunitarias. Integra autenticación y persistencia en la nube (**Supabase** Auth + Postgres con **RLS** + Storage), pronóstico meteorológico (**Open-Meteo API**), periféricos nativos iOS (**GPS + Apple Maps**, **Cámara/Fototeca**, **Calendario EventKit**, **Share Sheet** y **Haptics**) y sincronización bidireccional con **Google Calendar API v3** mediante **OAuth 2.0 PKCE**. Todo el diseño visual, navegación y accesibilidad se rige por **Apple Human Interface Guidelines (HIG)** y **WCAG 2.1 AA**.
 
 > **Accesos rápidos para evaluación:**  
+> - **Video demostrativo del examen:** [`https://youtu.be/JrvjxO7nZJU`](https://youtu.be/JrvjxO7nZJU)  
 > - **Video demo en iPhone físico:** [`https://youtu.be/DBukBAHZKYA`](https://youtu.be/DBukBAHZKYA)  
 > - **Catálogo completo de evidencias (62 capturas):** [`docs/evidencias/README.md`](docs/evidencias/README.md)
 
@@ -40,7 +41,7 @@
 | `I7` | Interacción con periféricos del dispositivo (GPS, cámara, calendario, haptics) | **10 pts** | [5.1 Periféricos Nativos iOS](#51-periféricos-nativos-ios-i7--10-pts) | `expo-location`, `expo-image-picker`, `expo-calendar`, [`docs/evidencias/04-perifericos-ios/`](docs/evidencias/04-perifericos-ios/) |
 | `I8` | Integración con servicios web y APIs + seguridad | **10 pts** | [5.2 Servicios Web, APIs y Seguridad](#52-servicios-web-apis-y-seguridad-i8--10-pts) | Supabase RLS, Open-Meteo, [`docs/evidencias/05-google-calendar/`](docs/evidencias/05-google-calendar/), `SEC-01..08` |
 | `I9` | Optimización de interacción con servicios web y APIs | **10 pts** | [5.3 Optimización de APIs y Rendimiento](#53-optimización-de-interacción-con-apis-i9--10-pts) | `queryClient.ts`, `useEvents.ts`, `useRsvpOptimistic.ts`, [`docs/evidencias/07-calidad-y-logs/`](docs/evidencias/07-calidad-y-logs/) |
-| | **TOTAL RÚBRICA** | **100 pts** | *Cobertura completa 100 % verificada* | **87 tests TDD (1.732 aserciones) · 6/6 specs E2E Appium · 0 hallazgos en auditorías · 62 capturas + video en iPhone** |
+| | **TOTAL RÚBRICA** | **100 pts** | *Cobertura completa 100 % verificada* | **87 tests TDD (1.732 aserciones) · 6/6 specs E2E Appium · 0 hallazgos en auditorías · 62 capturas + video del examen y demo en iPhone** |
 
 ---
 
@@ -365,10 +366,10 @@ onSettled: () => {
 
 > **Nota sobre Google Calendar OAuth:** El login interactivo de Google bloquea navegadores automatizados por políticas anti-bot; por ello, el adaptador se valida mediante pruebas TDD deterministas (`googleCalendarAdapter.test.ts`, `calendarService.test.ts`) más ejecución real en iOS Simulator documentada en [`docs/evidencias/05-google-calendar/`](docs/evidencias/05-google-calendar/).
 
-### Demo en Dispositivo Físico (iPhone)
+### Videos Demostrativos (Examen y Dispositivo Físico)
 
-- **Video de prueba completo en iPhone físico:** [`https://youtu.be/DBukBAHZKYA`](https://youtu.be/DBukBAHZKYA)
-- **Flujos demostrados:** Login en iOS con teclado activo, exploración y filtros por categoría, detalle con clima Open-Meteo y RSVP optimista, edición de horario con auto-sincronización bidireccional en **Apple Calendar (EventKit)** y **Google Calendar**, e instalación firmada nativa en dispositivo físico.
+- **Video demostrativo del examen:** [`https://youtu.be/JrvjxO7nZJU`](https://youtu.be/JrvjxO7nZJU) — Recorrido técnico y funcional por la arquitectura hexagonal, diseño UI bajo Apple HIG, accesibilidad, periféricos nativos iOS, integración con Supabase/Open-Meteo/Google Calendar y verificación de calidad.
+- **Video de prueba completo en iPhone físico:** [`https://youtu.be/DBukBAHZKYA`](https://youtu.be/DBukBAHZKYA) — Flujos demostrados: Login en iOS con teclado activo, exploración y filtros por categoría, detalle con clima Open-Meteo y RSVP optimista, edición de horario con auto-sincronización bidireccional en **Apple Calendar (EventKit)** y **Google Calendar**, e instalación firmada nativa en dispositivo físico.
 - **Evidencias de firma y verificación en iOS:** [`docs/evidencias/08-iphone-fisico/`](docs/evidencias/08-iphone-fisico/).
 
 ### Catálogo de Evidencias en el Repositorio
