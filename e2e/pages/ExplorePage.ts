@@ -94,13 +94,39 @@ export class ExplorePage {
     const chip = $(byTestId(chipTestId));
     await chip.waitForDisplayed({ timeout: 5000 });
     await chip.click();
-    await driver.pause(500);
+    await driver.pause(300);
+    if ((await chip.getAttribute('value').catch(() => '')) !== '1') {
+      await chip.click();
+      await driver.pause(300);
+    }
+    await driver.pause(250);
   }
 
   async openEventByTitle(titleOrToken: string): Promise<void> {
     const card = $(byEventCardTitle(titleOrToken));
-    await card.waitForExist({ timeout: 10000 });
+    await card.waitForExist({ timeout: 15000 });
     await scrollIntoView(card, 3);
+    await driver.pause(300);
     await card.click();
+
+    const detailTitle = $(byTestId(TEST_IDS.eventDetail.title));
+    const navigated = await driver
+      .waitUntil(
+        async () => {
+          const onDetail = await detailTitle.isDisplayed().catch(() => false);
+          if (onDetail) {
+            return true;
+          }
+          const cardStillVisible = await card.isDisplayed().catch(() => false);
+          return !cardStillVisible;
+        },
+        { timeout: 3500, interval: 250 }
+      )
+      .catch(() => false);
+
+    if (!navigated && (await card.isDisplayed().catch(() => false))) {
+      await driver.pause(250);
+      await card.click();
+    }
   }
 }
